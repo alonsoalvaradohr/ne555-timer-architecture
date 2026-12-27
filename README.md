@@ -3,9 +3,7 @@
 # NE555 Timer Architecture
 ### Temporizador bipolar: comparadores, biestable SR y etapas funcionales
 
-[![LaTeX](https://img.shields.io/badge/LaTeX-TikZ-479A5F?style=for-the-badge&logo=latex)](figures/tikz/IC-555-01/IC-555-01_NE555_architecture.tex)
-[![Lámina](https://img.shields.io/badge/Lamina-IC--555--01-005596?style=for-the-badge)](figures/tikz/IC-555-01/IC-555-01_NE555_architecture.pdf)
-[![Estado](https://img.shields.io/badge/Estado-Dossier_en_revision-64748B?style=for-the-badge)](PLAN.md)
+![LaTeX: TikZ; Lámina: IC-555-01; Estado: Dossier en revisión](docs/visual/project-badges.svg)
 
 [Atlas de ingeniería](https://github.com/alonsoalvaradohr/engineering-visual-atlas) · [Objetivo](GOAL.md) · [Plan](PLAN.md)
 
