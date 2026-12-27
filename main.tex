@@ -1,0 +1,135 @@
+\documentclass[11pt,a4paper,titlepage,oneside]{book}
+
+% =============================================================================
+% TATTO-02 — MASTER TECHNICAL DOSSIER (2026 AGNOSTIC STANDARD)
+% Topic: LM555 Timer Integrated Circuit (Silicon-Level Bipolar Architecture)
+% Engine: LuaLaTeX (TeX Live 2025/2026)
+% =============================================================================
+
+\usepackage[spanish,es-tabla,es-nodecimaldot]{babel}
+
+\usepackage{geometry}
+\geometry{
+    a4paper,
+    top=24mm,
+    bottom=24mm,
+    left=24mm,
+    right=24mm,
+    footskip=12mm
+}
+
+\input{preamble/packages.tex}
+\input{preamble/circuitikz_styles.tex}
+\input{preamble/macros.tex}
+
+\usepackage{embedfile}
+
+\emergencystretch 3em
+\hfuzz 1.0pt
+\vfuzz 1.0pt
+\hbadness 2000
+\vbadness 2000
+
+\newenvironment{abstract}{%
+    \begin{quotation}\small\noindent\textbf{\abstractname.---}\ignorespaces
+}{%
+    \end{quotation}\par\bigskip
+}
+
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks = true,
+    linkcolor = black,
+    citecolor = black,
+    urlcolor = black,
+    pdftitle = {TATTO-02: Circuito Integrado Temporizador LM555 (Nivel Silicio)},
+    pdfauthor = {Proyecto Tatto - Estandar Multi-Agente 2026},
+    pdfsubject = {Arquitectura Bipolar de 25 BJTs, Derivaciones Agnosticas y Validacion Cruzada},
+    pdfkeywords = {LM555, NE555, Camenzind, BJT, Darlington, SR Latch, SPICE, MATLAB, SciPy, LuaLaTeX, CircuiTikZ}
+}
+\usepackage{cleveref}
+
+\title{%
+    \vspace{-1.4cm}
+    \textbf{\huge Proyecto Tatto (TATTO-02):\\[4pt] Temporizador LM555 a Nivel Silicio}\\[0.5cm]
+    \Large Arquitectura Bipolar de 25 Transistores BJT, Formalizaci\'on Param\'etricamente Agn\'ostica, S\'intesis IEEE~Std~315 y Validaci\'on Cruzada
+}
+
+\author{%
+    \textbf{Arquitectura de Electr\'onica Anal\'ogica-Digital (2026 Standard)}\\[0.2cm]
+    \textit{Dossier T\'ecnico Autocontenido, Param\'etricamente Agn\'ostico y Reproducible}
+}
+
+\date{\today}
+
+\begin{document}
+
+\frontmatter
+
+\hypersetup{pageanchor=false}
+\maketitle
+\hypersetup{pageanchor=true}
+
+\begin{abstract}
+Este dossier t\'ecnico documenta de forma autocontenida, rigurosa y param\'etricamente agn\'ostica la arquitectura interna a nivel silicio del circuito integrado temporizador LM555 (familia SE555/NE555 de Hans~R.~Camenzind). A lo largo de cuatro cap\'itulos, una l\'amina vectorial maestra, stencils de antebrazo de l\'inea fina y un ap\'endice de gemelos digitales embebidos bajo ISO~32000-1 se integra:
+\textbf{Alcance del modelo:} La numeraci\'on $Q_1$--$Q_{25}$, la topolog\'ia y los par\'ametros Gummel-Poon son una reconstrucci\'on did\'actica gen\'erica, no una identificaci\'on del silicio comercial ni sus par\'ametros de proceso. Las pruebas RC ideales Python/MATLAB no validan ese netlist; la ejecuci\'on y comparaci\'on SPICE quedan pendientes.
+
+\begin{enumerate}
+    \item \textbf{Arquitectura de Silicio (Cap\'itulo~\ref{chap:silicon_architecture}):} divisor ratiom\'etrico $3\times R$, comparadores diferenciales Darlington con cargas activas ($Q_1$--$Q_{13},Q_{15},Q_{18},Q_{19}$), biestable SR ($Q_{16},Q_{17}$) con reinicio maestro ($Q_{25}$), etapa de descarga de colector abierto ($Q_{14}\equiv\Qdis$), salida t\'otem-pole con limitaci\'on de corriente ($Q_{20}$--$Q_{24}$) y contraste con variantes CMOS.
+    \item \textbf{Derivaciones Anal\'iticas (Cap\'itulo~\ref{chap:analytical_derivations}):} demostraciones simb\'olicas exactas de $\VTH=\tfrac{2}{3}\VCC$, $\VTR=\tfrac{1}{3}\VCC$, $\Tmono=R_A C\ln(3)$, $t_H=(R_A+R_B)C\ln(2)$, $t_L=R_B C\ln(2)$, $f$, $D\in(\tfrac{1}{2},1)$, efecto de $\VCEsat$ y modulaci\'on por el pin \pinname{CTRL}.
+    \item \textbf{S\'intesis Vectorial (Cap\'itulo~\ref{chap:vector_synthesis}):} esquem\'atico maestro IEEE~Std~315 con capas PGF (\texttt{master\_lm555\_silicon.pdf}), stencils \emph{MAX-FONT} para antebrazo en MediaBox 1:1 de \texttt{TATTO-01} ($1516.535\times 892.913\text{ pt}$, tinta pura \texttt{0~G~/~0~g}) y siete ecuaciones independientes.
+    \item \textbf{Validaci\'on Cruzada (Cap\'itulo~\ref{chap:computational_validation}):} gemelo digital port\'atil SPICE3f5/NGSPICE (25 BJTs) y validaci\'on num\'erica ejecutada en Python/SciPy (\texttt{RK45}) y MATLAB~R2026b n\'ucleo (\texttt{ode45}) sobre cuatro juegos param\'etricos ($>4.6$ d\'ecadas en frecuencia), logrando discrepancia relativa m\'axima global de $2.230\times 10^{-12}$.
+\end{enumerate}
+\end{abstract}
+
+\tableofcontents
+\listoffigures
+\listoftables
+\cleardoublepage
+
+\mainmatter
+
+\input{chapters/01_silicon_architecture_body.tex}
+\input{chapters/02_analytical_derivations_body.tex}
+\input{chapters/03_vector_synthesis_body.tex}
+\input{chapters/04_computational_validation_body.tex}
+
+\begin{thebibliography}{99}
+
+\bibitem{camenzind2005}
+H.~R.~Camenzind, \emph{Designing Analog Chips}. Virtualbookworm Publishing, 2005 (dise\~no original Signetics 1971; Patente US~3,864,637, 1975).
+
+\bibitem{signetics1972}
+Signetics Corporation, \emph{SE555/NE555 Timer --- Linear Integrated Circuits Data Book}. Sunnyvale, CA, 1972.
+
+\bibitem{tilm555}
+Texas Instruments, \emph{LM555 Timer Datasheet (SNAS548D)} y \emph{NE555, SA555, NA555, SE555 Precision Timers (SLFS022I)}. Texas Instruments Inc., 2015.
+
+\bibitem{tlc555}
+Texas Instruments, \emph{TLC555 LinCMOS Timer Datasheet (SLFS043H)}. Texas Instruments Inc.
+
+\bibitem{sedra2020}
+A.~S.~Sedra y K.~C.~Smith, \emph{Microelectronic Circuits}, 8th ed. Oxford University Press, 2020.
+
+\bibitem{gray2009}
+P.~R.~Gray, P.~J.~Hurst, S.~H.~Lewis y R.~G.~Meyer, \emph{Analysis and Design of Analog Integrated Circuits}, 5th ed. Wiley, 2009.
+
+\bibitem{circuitikz2025}
+M.~Redaelli, S.~Lindner, R.~Giannetti et al., \emph{CircuiTikZ --- Draw electrical networks with TikZ} (CTAN v1.8.5), 2025.
+
+\bibitem{pgf2023}
+T.~Tantau et al., \emph{The TikZ and PGF Packages Manual} (CTAN \texttt{pgf}, v3.1.10+), 2023.
+
+\bibitem{nagel1975}
+L.~W.~Nagel, \emph{SPICE2: A Computer Program to Simulate Semiconductor Circuits}. Memorandum ERL-M520, University of California, Berkeley, 1975.
+
+\bibitem{iso32000}
+ISO/IEC, \emph{ISO 32000-1:2008, Document management --- Portable document format --- Part~1: PDF~1.7}, integrado v\'ia CTAN \texttt{embedfile}.
+
+\end{thebibliography}
+
+\appendix
+
+\input{appendices/A_digital_twins.tex}
+
+\end{document}

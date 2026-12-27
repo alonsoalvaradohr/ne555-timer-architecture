@@ -1,0 +1,144 @@
+% =============================================================================
+% TATTO-02 — CAPÍTULO 2: DERIVACIONES ANALÍTICAS PARAMÉTRICAMENTE AGNÓSTICAS
+% =============================================================================
+\chapter[Derivaciones Analíticas]{Derivaciones Analíticas Paramétricamente Agnósticas}
+\label{chap:analytical_derivations}
+
+Todas las expresiones desarrolladas en este capítulo son estrictamente simbólicas y agnósticas respecto a la escala física de $(\VCC, R_A, R_B, C)$: no se introduce ninguna magnitud numérica arbitraria en las demostraciones. La independencia frente a $\VCC$ surge como propiedad estructural exacta del divisor ratiométrico y la ecuación diferencial lineal de primer orden.
+
+\section{Umbrales del Divisor Interno y Dinámica RC General}
+\label{sec:rc_general}
+
+\begin{lemma}[Umbrales ratiométricos ideales]
+\label{lem:thresholds}
+Si los resistores monolíticos internos satisfacen $R_7 = R_8 = R_9 = R > 0$, el pin \pinname{CTRL} permanece abierto y las corrientes de polarización de entrada son despreciables ($\IB \ll \VCC/(3R)$), entonces las tensiones de referencia de los comparadores de umbral y disparo son exactamente
+\begin{equation}
+    \VTH = \frac{2}{3}\VCC, \qquad \VTR = \frac{1}{3}\VCC.
+    \label{eq:thresholds}
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Aplicando la ley de tensiones de Kirchhoff sobre la serie $R_7+R_8+R_9 = 3R$ recorrida por $I_{\mathrm{div}} = \VCC/(3R)$:
+\[
+    \VTR = I_{\mathrm{div}} R_9 = \frac{\VCC}{3R}\,R = \frac{1}{3}\VCC, \qquad
+    \VTH = I_{\mathrm{div}}(R_8 + R_9) = \frac{\VCC}{3R}(2R) = \frac{2}{3}\VCC. \qedhere
+\]
+\end{proof}
+
+\begin{proposition}[Solución general y tiempo de cruce RC]
+\label{prop:rc_solution}
+Considérese un capacitor lineal $C > 0$ cuya tensión $\vC(t)$ satisface la ecuación diferencial ordinaria de primer orden
+\begin{equation}
+    \tau \frac{d\vC(t)}{dt} + \vC(t) = V_\infty, \qquad \vC(0) = V_0,
+    \label{eq:rc_ode}
+\end{equation}
+con constante de tiempo $\tau = R_{\mathrm{eq}} C > 0$ y valor asintótico constante $V_\infty$. Su única solución para $t \ge 0$ es
+\begin{equation}
+    \vC(t) = V_\infty + (V_0 - V_\infty)e^{-t/\tau}.
+    \label{eq:rc_sol}
+\end{equation}
+Además, para cualquier umbral objetivo $V_f$ comprendido estrictamente entre $V_0$ y $V_\infty$, el instante exacto de cruce $t_{\mathrm{cross}}$ tal que $\vC(t_{\mathrm{cross}}) = V_f$ es
+\begin{equation}
+    t_{\mathrm{cross}} = \tau \ln\!\left(\frac{V_\infty - V_0}{V_\infty - V_f}\right).
+    \label{eq:rc_cross}
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Multiplicando~\eqref{eq:rc_ode} por el factor integrante $e^{t/\tau}/\tau$ se obtiene $\frac{d}{dt}\bigl(e^{t/\tau}\vC(t)\bigr) = \frac{V_\infty}{\tau}e^{t/\tau}$. Integrando entre $0$ y $t$:
+\[
+    e^{t/\tau}\vC(t) - V_0 = V_\infty\bigl(e^{t/\tau}-1\bigr)
+    \implies \vC(t) = V_\infty + (V_0 - V_\infty)e^{-t/\tau}.
+\]
+Igualando $\vC(t_{\mathrm{cross}}) = V_f$, despejando $e^{-t_{\mathrm{cross}}/\tau} = (V_\infty - V_f)/(V_\infty - V_0)$ (cociente estrictamente positivo porque $V_f$ yace entre $V_0$ y $V_\infty$) y tomando logaritmos naturales resulta~\eqref{eq:rc_cross}.
+\end{proof}
+
+\section{Modo Monoestable (Temporizador de Un Solo Pulso)}
+\label{sec:monostable}
+
+En configuración monoestable se conectan $R_A$ entre \pinname{VCC} y el nodo común \pinname{DISCH}/\pinname{THRES}, $C$ entre dicho nodo y \pinname{GND}, y el pulso de entrada en \pinname{TRIG}.
+
+\begin{theorem}[Ancho de pulso monoestable invariante]
+\label{thm:monostable}
+Bajo condiciones ideales ($\VCEsat = 0$, $\VTH = 2/3\,\VCC$, $\IB = 0$), al aplicar un pulso negativo de disparo breve ($\vtrig < \VTR$) partiendo de reposo ($\vC(0) = 0$), la duración del pulso alto en \pinname{OUT} es
+\begin{equation}
+    \Tmono = R_A C \ln(3) \approx 1.0986122887\,R_A C,
+    \label{eq:Tmono}
+\end{equation}
+estrictamente independiente de la tensión de alimentación $\VCC > 0$.
+\end{theorem}
+
+\begin{proof}
+Al cruzar $\vtrig$ por debajo de $\VTR$, el comparador de disparo conmuta el biestable a $\mathrm{QINT} = 0$, llevando \pinname{OUT} a nivel alto y poniendo a $Q_{14}$ en corte. El capacitor inicia entonces su carga con $V_0 = 0$, $V_\infty = \VCC$ y $\tau = R_A C$ hasta que $\vC$ alcanza $V_f = \VTH = \frac{2}{3}\VCC$, instante en el cual el comparador de umbral restaura $\mathrm{QINT} = 1$, termina el pulso y descarga $C$. Aplicando~\eqref{eq:rc_cross}:
+\[
+    \Tmono = R_A C \ln\!\left(\frac{\VCC - 0}{\VCC - \frac{2}{3}\VCC}\right)
+           = R_A C \ln\!\left(\frac{\VCC}{\frac{1}{3}\VCC}\right)
+           = R_A C \ln(3).
+\]
+El factor $\VCC$ se cancela exactamente en numerador y denominador.
+\end{proof}
+
+\section{Modo Astable (Oscilador de Relajación Libre)}
+\label{sec:astable}
+
+En configuración astable se unen \pinname{TRIG} y \pinname{THRES} sobre el capacitor $C$, se interpone $R_B$ entre \pinname{DISCH} y dicho nodo, y se conecta $R_A$ entre \pinname{VCC} y \pinname{DISCH}.
+
+\begin{theorem}[Tiempos, frecuencia y ciclo de trabajo astable]
+\label{thm:astable}
+Para todo $\VCC > 0$, $R_A > 0$, $R_B > 0$ y $C > 0$, tras el transitorio inicial de arranque el oscilador astable ideal converge a un ciclo límite periódico único entre $\VTR = \frac{1}{3}\VCC$ y $\VTH = \frac{2}{3}\VCC$ caracterizado por:
+\begin{align}
+    t_H &= (R_A + R_B)C \ln(2), \label{eq:tH} \\
+    t_L &= R_B C \ln(2), \label{eq:tL} \\
+    T   &= t_H + t_L = (R_A + 2R_B)C\ln(2), \label{eq:Tper} \\
+    f   &= \frac{1}{T} = \frac{1}{(R_A + 2R_B)C\ln(2)}, \label{eq:freq} \\
+    D   &= \frac{t_H}{T} = \frac{R_A + R_B}{R_A + 2R_B}. \label{eq:duty}
+\end{align}
+\end{theorem}
+
+\begin{proof}
+Durante la fase de salida alta ($Q_{14}$ en corte), $C$ se carga desde $V_0 = \VTR = \frac{1}{3}\VCC$ hacia $V_\infty = \VCC$ a través de la serie $R_A + R_B$ ($\tauch = (R_A+R_B)C$) hasta $V_f = \VTH = \frac{2}{3}\VCC$. Por~\eqref{eq:rc_cross}:
+\[
+    t_H = (R_A+R_B)C \ln\!\left(\frac{\VCC - \frac{1}{3}\VCC}{\VCC - \frac{2}{3}\VCC}\right)
+        = (R_A+R_B)C \ln\!\left(\frac{2/3}{1/3}\right)
+        = (R_A+R_B)C\ln(2).
+\]
+Durante la fase de salida baja ($Q_{14}$ saturado a $0\text{ V}$ ideal), $C$ se descarga desde $V_0 = \VTH = \frac{2}{3}\VCC$ hacia $V_\infty = 0$ únicamente a través de $R_B$ ($\taudis = R_B C$) hasta $V_f = \VTR = \frac{1}{3}\VCC$ (mientras $R_A$ deriva corriente constante $\VCC/R_A$ hacia $Q_{14}$ sin intervenir en la constante de tiempo de $C$). Aplicando~\eqref{eq:rc_cross}:
+\[
+    t_L = R_B C \ln\!\left(\frac{0 - \frac{2}{3}\VCC}{0 - \frac{1}{3}\VCC}\right)
+        = R_B C \ln(2).
+\]
+Sumando $T = t_H + t_L$ se obtiene~\eqref{eq:Tper}; invirtiendo $T$ resulta~\eqref{eq:freq}; y dividiendo $t_H/T$ el factor $C\ln(2)$ se cancela para producir~\eqref{eq:duty}.
+\end{proof}
+
+\begin{corollary}[Restricción fundamental del ciclo útil]
+\label{cor:duty_bounds}
+En la topología astable canónica ($R_A, R_B > 0$), el ciclo de trabajo satisface estrictamente
+\[
+    \frac{1}{2} < D < 1.
+\]
+En particular, $D \to \frac{1}{2}^+$ únicamente cuando $R_A/R_B \to 0$ (limitado en la práctica por la disipación y corriente máxima de colector $I_{C14} \approx \VCC/R_A$ de $Q_{14}$), y $D \to 1^-$ cuando $R_A/R_B \to \infty$. Para alcanzar $D \le \frac{1}{2}$ se requiere un diodo de derivación (\emph{bypass}) en paralelo con $R_B$.
+\end{corollary}
+
+\section{Efectos No Ideales y Modulación por el Pin \pinname{CTRL}}
+\label{sec:nonideal}
+
+\subsection{Tensión de Saturación de Descarga (\texorpdfstring{$\VCEsat > 0$}{VCEsat > 0})}
+En el silicio real, cuando $Q_{14}$ conduce una corriente $I_{\mathrm{dis}} \approx \VCC/R_A + \vC/R_B$, presenta una tensión de saturación finita $\VCEsat > 0$ (además de una resistencia incremental $r_{\mathrm{on}}$ pequeña). Modelando el potencial de \pinname{DISCH} como una fuente $\Vsat \equiv \VCEsat < \frac{1}{3}\VCC$, la fase de descarga tiende a $V_\infty = \Vsat$:
+\begin{equation}
+    t_L^{\mathrm{sat}} = R_B C \ln\!\left(\frac{\frac{2}{3}\VCC - \VCEsat}{\frac{1}{3}\VCC - \VCEsat}\right)
+    > R_B C \ln(2),
+    \label{eq:tL_sat}
+\end{equation}
+mientras que $t_H$ permanece inalterado mientras $\vC$ siga descendiendo hasta $\VTR$. Si $\VCEsat \ge \frac{1}{3}\VCC$, el cociente dentro del logaritmo diverge y la oscilación colapsa permanentemente en estado bajo.
+
+\subsection{Modulación Analógica mediante el Pin \pinname{CTRL} (Pin 5)}
+Si una fuente externa de baja impedancia fija el nodo superior del divisor a $\VCTRL \in (0, \VCC)$, la simetría de $R_8 = R_9$ impone $\VTH = \VCTRL$ y $\VTR = \frac{1}{2}\VCTRL$. Sustituyendo en~\eqref{eq:rc_cross}:
+\begin{align}
+    t_H(\VCTRL) &= (R_A + R_B)C \ln\!\left(\frac{\VCC - \frac{1}{2}\VCTRL}{\VCC - \VCTRL}\right), \label{eq:tH_ctrl} \\
+    t_L(\VCTRL) &= R_B C \ln\!\left(\frac{\VCTRL}{\frac{1}{2}\VCTRL}\right) = R_B C \ln(2). \label{eq:tL_ctrl}
+\end{align}
+De~\eqref{eq:tL_ctrl} se deduce una propiedad notable: en el modelo ideal, el tiempo en bajo $t_L$ es \textbf{completamente invariante} frente a $\VCTRL$, permitiendo modulación simultánea de ancho de pulso (PWM) y frecuencia (FM), e incluso ciclos útiles inferiores al $50\%$ (por ejemplo, $D \approx 45.36\%$ cuando $\VCTRL/\VCC = 0.40$).
+
+\subsection{Corrientes de Polarización y Estabilidad Térmica}
+Las corrientes de base de los pares Darlington ($Q_1$ y $Q_{10}$) sustraen/inyectan una pequeña corriente $\IB$ al nodo capacitivo, modificando la EDO a $C\,d\vC/dt = (V_\infty - \vC)/R_{\mathrm{eq}} - \IB$. El error relativo es despreciable siempre que $\IB \ll \VCC/(3R_{\mathrm{eq}})$, condición verificada cuantitativamente en el Capítulo~\ref{chap:computational_validation}. En cuanto a la deriva térmica, los resistores externos de película metálica y capacitores C0G/NP0 dominan la precisión global, dado que la deriva interna típica del LM555 es de $\sim 50\text{ ppm}/^\circ\text{C}$~\cite{tilm555}.

@@ -1,0 +1,95 @@
+% =============================================================================
+% TATTO-02 — CAPÍTULO 4: VALIDACIÓN COMPUTACIONAL CRUZADA Y GEMELOS DIGITALES
+% =============================================================================
+\chapter[Validación Computacional]{Validación Computacional Cruzada y Gemelos Digitales}
+\label{chap:computational_validation}
+
+Las derivaciones se contrastan mediante dos integradores num\'ericos del modelo RC ideal: Python/SciPy (\texttt{RK45}) y MATLAB~R2026b (\texttt{ode45}). El netlist de 25 BJTs se conserva como candidato did\'actico independiente; no existe una corrida SPICE ni comparaci\'on contra teor\'ia acreditadas.
+
+\section{Gemelo Digital Portátil SPICE3f5/NGSPICE (25 BJTs)}
+\label{sec:spice_twin}
+
+El archivo \texttt{simulations/\allowbreak spice/\allowbreak lm555\_\allowbreak silicon\_\allowbreak core.cir} define el subcircuito \texttt{LM555\_\allowbreak SILICON} utilizando modelos bipolares Gummel-Poon (\texttt{QN\_555}, \texttt{QN\_555\_PWR}, \texttt{QP\_555} y \texttt{D\_555})~\cite{nagel1975}, con la topología didáctica $Q_1$--$Q_{25}$, divisor $3\times 5\text{ k}\Omega$, diodo de aislamiento $D_{\mathrm{TH}}$ y bancos de prueba paramétricos (\texttt{.param Vcc=12 Ra=10k Rb=10k Cext=100n}) en modos astable y monoestable bajo integración implícita Gear (\texttt{.options method=gear}) y arranque \texttt{uic}.
+
+\begin{remark}[Alcance de ejecución del gemelo SPICE]
+En el entorno local de compilación no se encuentra instalado un binario ejecutable de NGSPICE; por tanto, el netlist \texttt{lm555\_silicon\_core.cir} se entrega y embebe físicamente dentro del PDF (Apéndice~\ref{chap:appendix_digital_twins}) como gemelo digital portátil listo para simulación directa (\texttt{ngspice -b lm555\_silicon\_core.cir}), mientras que la verificación numérica cruzada registrada se apoya en Python/SciPy y MATLAB~R2026b.
+\end{remark}
+
+\section{Verificación de Invariancia Paramétrica (4 Juegos, \texorpdfstring{$>4.6$}{>4.6} Décadas)}
+\label{sec:agnostic_verification}
+
+Se evaluaron cuatro configuraciones heterogéneas que abarcan $\VCC \in [5, 15]\text{ V}$, $R_A \in [1\text{ k}\Omega, 100\text{ k}\Omega]$, $R_B \in [2.2\text{ k}\Omega, 68\text{ k}\Omega]$ y $C \in [10\text{ nF}, 10\text{ }\mu\text{F}]$ (3 décadas completas en capacitancia y $4.6405$ décadas en frecuencia, desde $0.6113\text{ Hz}$ hasta $26\,716.57\text{ Hz}$). Tanto Python (\texttt{solve\_ivp}, \texttt{RK45}) como MATLAB~R2026b (\texttt{ode45}) integraron con tolerancias $\text{rtol}=10^{-11}$, $\text{atol}=10^{-13}$ y detección terminal de eventos en $\VTH$ y $\VTR$.
+
+La Tabla~\ref{tab:agnostic_results} reproduce literalmente los resultados almacenados en \texttt{results\_metrics.json} y \texttt{results\_metrics\_matlab.json}.
+
+\begin{table}[htbp]
+\centering
+\caption{Resultados cruzados Python (SciPy RK45) vs.\ MATLAB~R2026b (\texttt{ode45}) en cuatro juegos paramétricos.}
+\label{tab:agnostic_results}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\textbf{Juego} & \textbf{$\VCC$/$R_A$/$R_B$/$C$} & \textbf{$\Tmono/(R_A C)$} & \textbf{$t_H/\tauch$} & \textbf{$t_L/\taudis$} & \textbf{$f$ [Hz]} & \textbf{$D$ [\%]} & \textbf{Dif.\ Py--ML} \\
+\midrule
+\texttt{SET1\_STD}  & 5\,V / 10\,k / 10\,k / 100\,nF  & 1.0986122887 & 0.6931471806 & 0.6931471806 &    480.8983 & 66.67 & $1.763\times 10^{-12}$ \\
+\texttt{SET2\_FAST} & 9\,V / 1\,k / 2.2\,k / 10\,nF   & 1.0986122887 & 0.6931471806 & 0.6931471806 & 26\,716.5748 & 59.26 & $1.763\times 10^{-12}$ \\
+\texttt{SET3\_ASYM} & 12\,V / 47\,k / 4.7\,k / 1\,$\mu$F & 1.0986122887 & 0.6931471806 & 0.6931471806 &     25.5797 & 91.67 & $2.230\times 10^{-12}$ \\
+\texttt{SET4\_SLOW} & 15\,V / 100\,k / 68\,k / 10\,$\mu$F & 1.0986122887 & 0.6931471806 & 0.6931471806 &      0.6113 & 71.19 & $2.123\times 10^{-12}$ \\
+\midrule
+\multicolumn{2}{@{}l}{\textbf{Valor analítico exacto}} & $\ln(3)$ & $\ln(2)$ & $\ln(2)$ & Ec.~\eqref{eq:freq} & Ec.~\eqref{eq:duty} & $< 10^{-6}$ (meta) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Los cocientes adimensionales colapsan exactamente a $\ln(3) = 1.0986122887$ y $\ln(2) = 0.6931471806$ con error relativo máximo en Python de $6.979\times 10^{-13}$ (monoestable), $8.990\times 10^{-13}$ ($t_H$), $4.583\times 10^{-13}$ ($t_L$) y $8.372\times 10^{-13}$ ($f$). La discrepancia relativa máxima global entre Python y MATLAB~R2026b (\texttt{26.2.0.3386108}) es \textbf{$2.230\times 10^{-12}$}, seis órdenes de magnitud por debajo del umbral exigido de $10^{-6}$.
+
+\section{Sensibilidad a \texorpdfstring{$\VCEsat$}{VCEsat}, Modulación \pinname{CTRL} y Corriente de Polarización}
+\label{sec:perturbations}
+
+Las Tablas~\ref{tab:vcesat_results} y~\ref{tab:ctrl_results} documentan los barridos paramétricos ejecutados sobre \texttt{SET1\_STD} ($\VCC=5\text{ V}$, $R_A=R_B=10\text{ k}\Omega$, $C=100\text{ nF}$).
+
+\begin{table}[htbp]
+\centering
+\caption{Perturbación de $t_L$ por saturación finita $\VCEsat$ de $Q_{14}$ en \texttt{SET1\_STD} ($\VCC = 5\text{ V}$).}
+\label{tab:vcesat_results}
+\small
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+\textbf{$\VCEsat$ [V]} & \textbf{$t_L$ ODE [ms]} & \textbf{$t_L$ analítico [ms]} & \textbf{$\Delta t_L / t_L^{\mathrm{ideal}}$ [\%]} & \textbf{Dif.\ Py--ML} \\
+\midrule
+0.00 & 0.693147 & 0.693147 &  $+0.00$ & $1.763\times 10^{-12}$ \\
+0.05 & 0.708493 & 0.708493 &  $+2.21$ & $4.801\times 10^{-13}$ \\
+0.10 & 0.724563 & 0.724563 &  $+4.53$ & $9.409\times 10^{-13}$ \\
+0.20 & 0.759105 & 0.759105 &  $+9.52$ & $1.382\times 10^{-12}$ \\
+0.30 & 0.797287 & 0.797287 & $+15.02$ & $1.783\times 10^{-12}$ \\
+0.50 & 0.887303 & 0.887303 & $+28.01$ & $9.746\times 10^{-13}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Modulación por el pin \pinname{CTRL} en \texttt{SET1\_STD} ($\VCC = 5\text{ V}$) confirmando la invariancia de $t_L$.}
+\label{tab:ctrl_results}
+\small
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+\textbf{$\alpha = \VCTRL/\VCC$} & \textbf{$\VCTRL$ [V]} & \textbf{$t_H$ [ms]} & \textbf{$t_L$ [ms]} & \textbf{$t_L/\taudis$} & \textbf{$D$ [\%]} \\
+\midrule
+0.40 & 2.00 & 0.575364 & 0.693147 & 0.6931471806 & 45.36 \\
+0.50 & 2.50 & 0.810930 & 0.693147 & 0.6931471806 & 53.92 \\
+2/3  & 3.33 & 1.386294 & 0.693147 & 0.6931471806 & 66.67 \\
+0.75 & 3.75 & 1.832581 & 0.693147 & 0.6931471806 & 72.56 \\
+0.85 & 4.25 & 2.687469 & 0.693147 & 0.6931471806 & 79.50 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Finalmente, incorporando simultáneamente una corriente de polarización de entrada típica $\IB = 250\text{ nA}$ (máximo nominal en hoja de datos), $\Vsat = 0.08\text{ V}$ y resistencia de encendido $r_{\mathrm{on}} = 5\,\Omega$ sobre \texttt{SET1\_STD}, la integración numérica arroja $t_H = 1.389301\text{ ms}$ ($+0.22\%$ respecto al caso ideal) y $t_L = 0.717597\text{ ms}$ ($+3.53\%$), confirmando que la saturación del transistor de descarga $Q_{14}$ constituye la fuente dominante de desviación en baja tensión ($\VCC = 5\text{ V}$).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.98\linewidth]{figures/validation_lm555_modes.png}
+    \caption{Validación numérica multipanel de \texttt{TATTO-02} (Python/SciPy RK45 con eventos): (a) oscilación astable normalizada (\texttt{SET1\_STD}), (b) colapso monoestable universal sobre cuatro juegos de parámetros ($>4.6$ décadas), (c) curva teórica de ciclo útil frente a $R_A/R_B$, y (d) sensibilidad de $t_L$ a $\VCEsat$ de $Q_{14}$ junto con la certificación de invariancia ante modulación \pinname{CTRL}.}
+    \label{fig:validation_modes}
+\end{figure}

@@ -1,0 +1,452 @@
+\documentclass[border=8pt]{standalone}
+% =============================================================================
+% TATTO-02 — DOSSIER MASTER FIGURE: LM555 SILICON-LEVEL ARCHITECTURE
+% Standard: IEEE Std 315 / CTAN CircuiTikZ / Monochrome / PGF Layers
+% Layers: background (domains + oscilloscope waves), main (25 BJTs), foreground (tags)
+% =============================================================================
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{calc,positioning,backgrounds,arrows.meta,fit}
+\usepackage[american, cute inductors]{circuitikz}
+
+\pgfdeclarelayer{background}
+\pgfdeclarelayer{foreground}
+\pgfsetlayers{background,main,foreground}
+
+\definecolor{InkBlack}{gray}{0.00}
+\definecolor{InkDark}{gray}{0.20}
+\definecolor{InkMid}{gray}{0.42}
+\definecolor{FillLight}{gray}{0.965}
+\definecolor{FillPanel}{gray}{0.988}
+\definecolor{FillHeader}{gray}{0.92}
+
+\ctikzset{
+    bipoles/thickness = 1.25,
+    bipoles/border margin = 1.0,
+    nodes width = 0.05,
+    resistors/scale = 0.60,
+    capacitors/scale = 0.70,
+    diodes/scale = 0.56,
+    transistors/scale = 0.66,
+    transistors/thickness = 1.35,
+    grounds/thickness = 1.4
+}
+
+\tikzset{
+    rail/.style = {draw=InkBlack, line width=1.45pt, line cap=round, line join=round},
+    wire/.style = {draw=InkBlack, line width=0.95pt, line cap=round, line join=round},
+    dot/.style  = {circle, fill=InkBlack, draw=InkBlack, inner sep=1.25pt},
+    pinball/.style = {circle, draw=InkBlack, fill=white, line width=1.0pt, inner sep=2.0pt},
+    qlbl/.style = {font=\small\bfseries\boldmath, text=InkBlack, inner sep=0.8pt},
+    plbl/.style = {font=\small\sffamily\bfseries, text=InkBlack, inner sep=1.0pt},
+    rlbl/.style = {font=\small\bfseries\boldmath, text=InkBlack, inner sep=0.8pt},
+    stagebox/.style = {draw=InkDark, fill=FillLight, dashed, dash pattern=on 4pt off 2.5pt, rounded corners=2.5pt, line width=0.65pt},
+    dtag/.style = {font=\scriptsize\sffamily\bfseries, fill=white, draw=InkMid, line width=0.45pt, inner xsep=3.5pt, inner ysep=1.8pt, rounded corners=1.2pt},
+    panel/.style = {draw=InkDark, fill=FillPanel, line width=0.7pt, rounded corners=2pt},
+    phead/.style = {font=\scriptsize\sffamily\bfseries, fill=FillHeader, draw=InkDark, line width=0.45pt, inner xsep=5pt, inner ysep=2pt}
+}
+
+\newcommand{\hjump}[2]{%
+    \fill[FillLight] ({#1-0.22},{#2-0.05}) rectangle ({#1+0.22},{#2+0.24});
+    \draw[wire] ({#1-0.22},#2) arc[start angle=180, end angle=0, radius=0.22];
+}
+\newcommand{\vjump}[2]{%
+    \fill[FillLight] ({#1-0.05},{#2-0.22}) rectangle ({#1+0.24},{#2+0.22});
+    \draw[wire] (#1,{#2-0.22}) arc[start angle=-90, end angle=90, radius=0.22];
+}
+
+\begin{document}
+\begin{circuitikz}[x=1cm, y=1cm]
+
+    % =========================================================================
+    % BACKGROUND LAYER: FUNCTIONAL SILICON DOMAINS
+    % =========================================================================
+    \begin{pgfonlayer}{background}
+        % Title banner
+        \node[font=\Large\sffamily\bfseries, anchor=west] at (0.0, 12.65)
+            {TATTO-02: Modelo did\'actico de temporizador bipolar (25 BJTs)};
+        \node[font=\footnotesize\sffamily\color{InkMid}, anchor=east] at (48.5, 12.65)
+            {Reconstrucci\'on conceptual / SPICE pendiente};
+
+        % IC boundary
+        \draw[draw=InkBlack, line width=0.9pt, dash pattern=on 6pt off 3pt, rounded corners=4pt]
+            (5.1, 0.35) rectangle (47.55, 11.75);
+
+        % Functional stage enclosures
+        \draw[stagebox] (0.0, 0.45) rectangle (4.8, 11.65);   % External RC
+        \draw[stagebox] (5.5, 0.55) rectangle (8.7, 11.55);   % Divider
+        \draw[stagebox] (9.1, 0.55) rectangle (19.6, 11.55);  % Threshold Comp
+        \draw[stagebox] (19.9, 0.55) rectangle (29.2, 11.55); % Trigger Comp
+        \draw[stagebox] (29.5, 0.55) rectangle (37.0, 11.55); % SR Latch + RST
+        \draw[stagebox] (37.3, 0.55) rectangle (41.42, 11.55); % Discharge Q14
+        \draw[stagebox] (41.6, 0.55) rectangle (47.35, 11.55); % Totem-pole OUT
+    \end{pgfonlayer}
+
+    % =========================================================================
+    % MAIN LAYER: GLOBAL RAILS & 25-BJT SILICON SCHEMATIC
+    % =========================================================================
+    \draw[rail] (1.6, 11.0) -- (46.8, 11.0);
+    \node[pinball] (pin_vcc) at (0.9, 11.0) {};
+    \draw[rail] (pin_vcc.east) -- (1.6, 11.0);
+    \node[plbl, anchor=east, fill=white, inner sep=1.5pt] at (0.58, 11.0) {8:VCC};
+
+    \draw[rail] (1.6, 1.0) -- (47.8, 1.0);
+    \node[ground, line width=1.25pt] at (47.8, 1.0) {};
+    \node[plbl, anchor=north] at (47.8, 0.25) {1:GND};
+
+    % Stage 0: External Astable Network
+    \draw[wire] (2.4, 11.0) to[R] (2.4, 8.2);
+    \node[rlbl, anchor=west] at (2.78, 9.6) {$R_A$};
+    \node[dot] (ext_disch) at (2.4, 7.6) {};
+    \draw[wire] (2.4, 8.2) -- (ext_disch) -- (2.4, 6.9);
+    \draw[wire] (2.4, 6.9) to[R] (2.4, 4.2);
+    \node[rlbl, anchor=west] at (2.78, 5.55) {$R_B$};
+    \node[dot] (ext_vc) at (2.4, 3.65) {};
+    \draw[wire] (2.4, 4.2) -- (ext_vc) -- (2.4, 2.95);
+    \draw[wire] (2.4, 2.95) to[C] (2.4, 1.0);
+    \node[rlbl, anchor=west] at (2.82, 1.98) {$C$};
+
+    \node[pinball] (pin_disch) at (0.85, 7.6) {};
+    \draw[wire] (ext_disch) -- (pin_disch.east);
+    \node[plbl, anchor=east] at (0.65, 7.6) {7};
+    \draw[wire] (pin_disch.south) -- (0.85, 0.05) -- (40.50, 0.05);
+
+    \draw[wire] (ext_vc) -- (4.2, 3.65);
+    \node[dot] at (4.2, 3.65) {};
+    \node[pinball] (pin_trig) at (4.2, 2.85) {};
+    \draw[wire] (4.2, 3.65) -- (pin_trig.north);
+    \node[plbl, anchor=east] at (3.92, 2.85) {2:TRIG};
+    \draw[wire] (4.2, 3.65) -- (4.2, 6.2);
+    \node[pinball] (pin_thres) at (4.2, 6.2) {};
+    \node[plbl, anchor=east] at (3.92, 6.2) {6:THRES};
+
+    % Stage 1: 3xR Resistive Divider
+    \draw[wire] (6.7, 11.0) to[R] (6.7, 8.2);
+    \node[rlbl, anchor=west] at (7.02, 9.6) {$R_7$};
+    \node[dot] (n_vth) at (6.7, 7.6) {};
+    \draw[wire] (6.7, 8.2) -- (n_vth) -- (6.7, 6.9);
+    \draw[wire] (6.7, 6.9) to[R] (6.7, 4.4);
+    \node[rlbl, anchor=west] at (7.02, 5.65) {$R_8$};
+    \node[dot] (n_vtr) at (6.7, 3.65) {};
+    \draw[wire] (6.7, 4.4) -- (n_vtr) -- (6.7, 3.1);
+    \draw[wire] (6.7, 3.1) to[R] (6.7, 1.0);
+    \node[rlbl, anchor=west] at (7.02, 2.05) {$R_9$};
+    \node[pinball] (pin_ctrl) at (5.35, 7.6) {};
+    \draw[wire] (n_vth) -- (pin_ctrl.east);
+    \node[plbl, anchor=north west, fill=FillLight, inner sep=1.2pt] at (5.56, 7.32) {5:CTRL};
+    \node[font=\scriptsize\bfseries, anchor=west] at (6.95, 7.95) {$\tfrac{2}{3}V_{CC}$};
+    \node[font=\scriptsize\bfseries, anchor=west] at (6.95, 3.30) {$\tfrac{1}{3}V_{CC}$};
+
+    % Stage 2: Threshold Comparator (Q1..Q8)
+    \node[pnp, xscale=-1] (Q5) at (12.0, 9.55) {};
+    \node[pnp]           (Q6) at (16.4, 9.55) {};
+    \draw[wire] (Q5.E) -- (12.0, 11.0);
+    \draw[wire] (Q6.E) -- (16.4, 11.0);
+    \draw[wire] (Q5.B) -- (Q6.B);
+    \draw[wire] (Q5.C) -- (12.0, 8.3);
+    \node[dot] at (12.0, 8.65) {};
+    \draw[wire] (12.0, 8.65) -- (13.3, 8.65) -- (13.3, 9.55) -- (Q5.B);
+    \node[qlbl, anchor=east] at (11.3, 9.65) {$Q_5$};
+    \node[qlbl, anchor=west] at (17.1, 9.65) {$Q_6$};
+
+    \node[npn]            (Q1) at (10.5, 6.2) {};
+    \node[npn]            (Q2) at (12.0, 4.75) {};
+    \node[npn, xscale=-1] (Q4) at (17.9, 6.2) {};
+    \node[npn, xscale=-1] (Q3) at (16.4, 4.75) {};
+    \node[qlbl, anchor=east] at (9.72, 6.72) {$Q_1$};
+    \node[qlbl, anchor=east] at (11.3, 4.4) {$Q_2$};
+    \node[qlbl, anchor=east] at (17.18, 6.65) {$Q_4$};
+    \node[qlbl, anchor=west] at (17.1, 4.4) {$Q_3$};
+
+    \draw[wire] (Q1.E) |- (Q2.B);
+    \draw[wire] (Q1.C) |- (12.0, 7.2) -- (Q5.C);
+    \node[dot] at (12.0, 7.2) {};
+    \draw[wire] (Q2.C) -- (12.0, 7.2);
+    \draw[wire] (Q4.E) |- (Q3.B);
+    \draw[wire] (Q4.C) |- (16.4, 7.2) -- (Q6.C);
+    \node[dot] at (16.4, 7.2) {};
+    \draw[wire] (Q3.C) -- (16.4, 7.2);
+
+    \draw[wire] (Q2.E) |- (14.2, 3.7) -| (Q3.E);
+    \node[dot] at (14.2, 3.7) {};
+    \node[npn, xscale=-1] (Q7) at (14.2, 2.25) {};
+    \node[npn]            (Q8) at (18.6, 2.25) {};
+    \draw[wire] (14.2, 3.7) -- (Q7.C);
+    \draw[wire] (Q7.E) -- (14.2, 1.0);
+    \draw[wire] (Q8.E) -- (18.6, 1.0);
+    \draw[wire] (Q7.B) -- (Q8.B);
+    \draw[wire] (Q8.C) -- (18.6, 8.2) to[R] (18.6, 11.0);
+    \draw[wire] (Q8.B) -| (17.9, 3.15) -- (18.6, 3.15);
+    \node[dot] at (18.6, 3.15) {};
+    \node[qlbl, anchor=east] at (13.48, 2.2) {$Q_7$};
+    \node[qlbl, anchor=west] at (19.3, 2.2) {$Q_8$};
+
+    \draw[wire] (pin_thres.east) -- (6.48, 6.2);
+    \hjump{6.7}{6.2}
+    \draw[wire] (6.92, 6.2) -- (Q1.B);
+
+    \draw[wire] (n_vth) -- (10.28, 7.6);
+    \hjump{10.5}{7.6}
+    \draw[wire] (10.72, 7.6) -- (11.78, 7.6);
+    \hjump{12.0}{7.6}
+    \draw[wire] (12.22, 7.6) -- (16.18, 7.6);
+    \hjump{16.4}{7.6}
+    \draw[wire] (16.62, 7.6) -- (18.38, 7.6);
+    \hjump{18.6}{7.6}
+    \draw[wire] (18.82, 7.6) -- (19.1, 7.6) |- (Q4.B);
+
+    \node[dot] at (16.4, 8.25) {};
+    \draw[wire] (16.4, 8.25) -- (16.95, 8.25) to[D] (18.25, 8.25) -- (18.38, 8.25);
+    \hjump{18.6}{8.25}
+    \draw[wire] (18.82, 8.25) -- (27.3, 8.25) to[R] (28.9, 8.25) -- (29.8, 8.25);
+    \node[qlbl, anchor=south] at (17.6, 8.58) {$D_{\mathrm{TH}}$};
+    \node[qlbl, anchor=south, fill=FillLight, inner sep=1.2pt] at (28.1, 8.58) {$R_{\mathrm{TH}}$};
+
+    % Stage 3: Trigger Comparator (Q9..Q13, Q15, Q18, Q19)
+    \node[pnp, xscale=-1] (Q18) at (20.7, 9.55) {};
+    \node[pnp]            (Q9)  at (24.4, 9.55) {};
+    \draw[wire] (Q18.E) -- (20.7, 11.0);
+    \draw[wire] (Q9.E)  -- (24.4, 11.0);
+    \draw[wire] (Q18.B) -- (Q9.B);
+    \draw[wire] (Q18.C) -- (20.7, 8.55);
+    \node[dot] at (20.7, 8.55) {};
+    \draw[wire] (20.7, 8.55) -| (21.6, 9.55) -- (Q18.B);
+    \draw[wire] (20.7, 8.55) -- (20.7, 8.47);
+    \vjump{20.7}{8.25}
+    \draw[wire] (20.7, 8.03) -- (20.7, 7.6) to[R] (20.7, 5.0) -- (20.7, 1.0);
+    \node[qlbl, anchor=south west] at (20.95, 10.12) {$Q_{18}$};
+    \node[qlbl, anchor=west] at (25.1, 9.65) {$Q_9$};
+
+    \node[pnp]           (Q10) at (21.8, 5.15) {};
+    \node[pnp]           (Q11) at (23.0, 6.7) {};
+    \node[pnp, xscale=-1] (Q13) at (27.1, 5.15) {};
+    \node[pnp, xscale=-1] (Q12) at (25.8, 6.7) {};
+    \node[qlbl, anchor=west] at (22.05, 5.05) {$Q_{10}$};
+    \node[qlbl, anchor=east] at (22.3, 7.1) {$Q_{11}$};
+    \node[qlbl, anchor=west] at (27.78, 5.42) {$Q_{13}$};
+    \node[qlbl, anchor=west] at (26.5, 7.1) {$Q_{12}$};
+
+    \draw[wire] (Q9.C) -- (24.4, 8.47);
+    \vjump{24.4}{8.25}
+    \draw[wire] (24.4, 8.03) -- (24.4, 7.75);
+    \node[dot] at (24.4, 7.75) {};
+    \draw[wire] (Q11.E) |- (24.4, 7.75) -| (Q12.E);
+    \draw[wire] (Q10.E) |- (Q11.B);
+    \draw[wire] (Q13.E) |- (Q12.B);
+    \node[npn, xscale=-1] (Q15) at (23.0, 2.25) {};
+    \node[npn]            (Q19) at (27.6, 2.25) {};
+    \draw[wire] (Q10.C) |- (23.0, 3.7) -- (Q15.C);
+    \draw[wire] (Q11.C) -- (23.0, 3.7);
+    \node[dot] at (23.0, 3.7) {};
+    \draw[wire] (Q13.C) |- (25.8, 3.7) -- (25.8, 1.0);
+    \draw[wire] (Q12.C) -- (25.8, 3.7);
+    \node[dot] at (25.8, 3.7) {};
+
+    \draw[wire] (Q15.E) -- (23.0, 1.0);
+    \draw[wire] (Q19.E) -- (27.6, 1.0);
+    \draw[wire] (Q15.B) -- (25.58, 2.25);
+    \hjump{25.8}{2.25}
+    \draw[wire] (26.02, 2.25) -- (Q19.B);
+    \node[dot] at (23.0, 3.15) {};
+    \draw[wire] (23.0, 3.15) -| (22.3, 2.25) -- (Q15.B);
+    \node[qlbl, anchor=north west] at (23.3, 1.9) {$Q_{15}$};
+    \node[qlbl, anchor=west]       at (28.28, 2.2) {$Q_{19}$};
+
+    \draw[wire] (pin_trig.east) -- (6.48, 2.85);
+    \hjump{6.7}{2.85}
+    \draw[wire] (6.92, 2.85) -- (13.98, 2.85);
+    \hjump{14.2}{2.85}
+    \draw[wire] (14.42, 2.85) -- (18.38, 2.85);
+    \hjump{18.6}{2.85}
+    \draw[wire] (18.82, 2.85) -- (20.48, 2.85);
+    \hjump{20.7}{2.85}
+    \draw[wire] (20.92, 2.85) -- (21.1, 2.85) |- (Q10.B);
+
+    \draw[wire] (n_vtr) -- (9.2, 3.65) -- (9.2, 4.08) -- (13.98, 4.08);
+    \hjump{14.2}{4.08}
+    \draw[wire] (14.42, 4.08) -- (18.38, 4.08);
+    \hjump{18.6}{4.08}
+    \draw[wire] (18.82, 4.08) -- (20.48, 4.08);
+    \hjump{20.7}{4.08}
+    \draw[wire] (20.92, 4.08) -- (21.58, 4.08);
+    \hjump{21.8}{4.08}
+    \draw[wire] (22.02, 4.08) -- (22.78, 4.08);
+    \hjump{23.0}{4.08}
+    \draw[wire] (23.22, 4.08) -- (25.58, 4.08);
+    \hjump{25.8}{4.08}
+    \draw[wire] (26.02, 4.08) -- (28.05, 4.08) |- (Q13.B);
+
+    % Stage 4: SR Latch + Q25 Reset
+    \draw[wire] (31.5, 11.0) to[R] (31.5, 8.6);
+    \node[rlbl, anchor=west] at (31.82, 9.85) {$R_{L1}$};
+    \draw[wire] (35.3, 11.0) to[R] (35.3, 8.6);
+    \node[rlbl, anchor=west] at (35.62, 9.85) {$R_{L2}$};
+
+    \node[npn] (Q16) at (31.5, 2.7) {};
+    \node[npn] (Q17) at (35.6, 2.7) {};
+    \draw[wire] (Q16.E) -- (31.5, 1.0);
+    \draw[wire] (Q17.E) -- (35.6, 1.0);
+    \node[qlbl, anchor=west] at (32.15, 2.45) {$Q_{16}$};
+    \node[qlbl, anchor=west] at (36.22, 2.45) {$Q_{17}$};
+
+    \draw[wire] (31.5, 8.6) -- (Q16.C);
+    \draw[wire] (35.3, 8.6) -- (35.6, 8.6) -- (Q17.C);
+    \node[dot] (QB)   at (31.5, 6.8) {};
+    \node[dot] (QINT) at (35.6, 6.4) {};
+
+    \draw[wire] (QB) -- (32.2, 6.8) -- (32.2, 5.5) to[R] (34.4, 5.5) -- (34.4, 2.7) -- (Q17.B);
+    \draw[wire] (QINT) -- (34.9, 6.4) -- (34.9, 4.15) -- (34.62, 4.15);
+    \hjump{34.4}{4.15}
+    \draw[wire] (34.18, 4.15) -- (33.5, 4.15) to[R] (31.0, 4.15) -- (30.2, 4.15) -- (30.2, 2.7);
+    \draw[wire] (29.8, 8.25) -- (29.8, 2.7) -- (Q16.B);
+    \node[dot] at (29.8, 2.7) {};
+    \node[dot] at (30.2, 2.7) {};
+    \draw[wire] (Q19.C) -- (27.6, 3.3) -| (29.8, 2.7);
+
+    \node[pnp] (Q25) at (30.7, 9.55) {};
+    \draw[wire] (Q25.E) -- (30.7, 10.65) -- (32.85, 10.65) -- (32.85, 6.8) -- (QB);
+    \node[dot] at (32.2, 6.8) {};
+    \draw[wire] (Q25.C) -- (30.7, 8.47);
+    \vjump{30.7}{8.25}
+    \draw[wire] (30.7, 8.03) -- (30.7, 7.6);
+    \node[ground, scale=0.62, line width=1.1pt] at (30.7, 7.6) {};
+    \node[pinball] (pin_rst) at (28.9, 9.55) {};
+    \draw[wire] (Q25.B) -- (pin_rst.east);
+    \node[plbl, anchor=south east, fill=FillLight, inner sep=1.3pt] at (29.02, 9.92) {4:RST};
+    \node[qlbl, anchor=south east] at (30.45, 10.15) {$Q_{25}$};
+
+    % Stage 5: Discharge Q14
+    \node[dot] (qint_out) at (35.6, 7.0) {};
+    \node[npn] (Q14) at (39.55, 2.95) {};
+    \draw[wire] (qint_out) -- (37.6, 7.0) -- (37.6, 2.95) to[R] (38.85, 2.95) -- (Q14.B);
+    \draw[wire] (Q14.E) -- (39.55, 1.0);
+    \node[qlbl, anchor=west] at (40.72, 2.95) {$Q_{14}$};
+    \draw[wire] (Q14.C) -| (40.50, 1.22);
+    \vjump{40.50}{1.0}
+    \draw[wire] (40.50, 0.78) -- (40.50, 0.05);
+
+    % Stage 6: Totem-Pole Output Stage (Q20..Q24)
+    \draw[wire] (37.6, 5.2) to[R] (41.6, 5.2);
+    \node[dot] at (37.6, 5.2) {};
+    \node[npn] (Q20) at (42.5, 5.2) {};
+    \draw[wire] (41.6, 5.2) -- (Q20.B);
+    \draw[wire] (Q20.C) -- (42.5, 7.6);
+    \node[dot] (N_HI) at (42.5, 7.6) {};
+    \draw[wire] (N_HI) to[R] (42.5, 11.0);
+    \draw[wire] (Q20.E) -- (42.5, 3.7);
+    \node[dot] (N_LO) at (42.5, 3.7) {};
+    \draw[wire] (N_LO) -- (42.5, 3.2) to[R] (42.5, 1.0);
+    \node[qlbl, anchor=north west] at (42.85, 4.7) {$Q_{20}$};
+
+    \node[npn] (Q21) at (44.4, 8.2) {};
+    \node[npn] (Q22) at (46.0, 6.7) {};
+    \node[npn] (Q23) at (44.4, 5.2) {};
+    \draw[wire] (N_HI) -| (43.35, 8.2) -- (Q21.B);
+    \draw[wire] (Q21.C) -- (44.4, 11.0);
+    \draw[wire] (Q22.C) -- (46.0, 11.0);
+    \draw[wire] (Q21.E) |- (Q22.B);
+    \draw[wire] (Q22.E) -- (46.0, 5.9);
+    \node[dot] at (46.0, 5.9) {};
+    \draw[wire] (46.0, 5.9) to[R] (46.0, 3.9);
+    \node[font=\scriptsize\bfseries, anchor=west] at (46.28, 4.9) {$R_{\mathrm{sc}}$};
+    \draw[wire] (46.0, 5.9) -| (45.2, 5.2) -- (Q23.B);
+    \draw[wire] (Q23.C) -- (44.4, 6.5) -- (43.35, 6.5) -- (43.35, 7.6);
+    \node[dot] at (43.35, 7.6) {};
+    \node[qlbl, anchor=south west] at (44.65, 8.7) {$Q_{21}$};
+    \node[qlbl, anchor=west]       at (46.58, 6.85) {$Q_{22}$};
+    \node[qlbl, anchor=east]       at (43.75, 5.25) {$Q_{23}$};
+
+    \node[npn] (Q24) at (46.0, 2.35) {};
+    \draw[wire] (N_LO) -- (44.0, 3.7) |- (Q24.B);
+    \draw[wire] (Q24.E) -- (46.0, 1.0);
+    \draw[wire] (Q24.C) -- (46.0, 3.9);
+    \node[dot] (OUTNODE) at (46.0, 3.9) {};
+    \draw[wire] (Q23.E) |- (OUTNODE);
+    \node[qlbl, anchor=west] at (46.58, 2.35) {$Q_{24}$};
+
+    \node[pinball] (pin_out) at (47.9, 3.9) {};
+    \draw[wire] (OUTNODE) -- (pin_out.west);
+    \node[plbl, anchor=south west, fill=white, inner sep=1.4pt] at (47.62, 4.30) {3:OUT};
+
+    % =========================================================================
+    % FOREGROUND LAYER: STAGE TAGS
+    % =========================================================================
+    \begin{pgfonlayer}{foreground}
+        \node[dtag] at (2.4,  11.65) {RED RC EXTERNA};
+        \node[dtag] at (7.1,  11.55) {DIVISOR $3\times R$};
+        \node[dtag] at (14.35,11.55) {COMPARADOR UMBRAL ($Q_1$--$Q_8$)};
+        \node[dtag] at (24.55,11.55) {COMPARADOR DISPARO ($Q_9$--$Q_{13},Q_{15},Q_{18},Q_{19}$)};
+        \node[dtag] at (33.25,11.55) {LATCH SR ($Q_{16},Q_{17}$) + RST ($Q_{25}$)};
+        \node[dtag] at (39.3, 11.55) {DESCARGA ($Q_{14}$)};
+        \node[dtag] at (44.35,11.55) {T\'OTEM-POLE ($Q_{20}$--$Q_{24}$)};
+        \node[font=\scriptsize\sffamily\color{InkDark}, fill=white, inner xsep=3pt] at (20.5, 0.05)
+            {Retorno externo pin 7 ($\mathrm{DISCH}$) $\rightarrow$ colector abierto de $Q_{14}$};
+    \end{pgfonlayer}
+
+    % =========================================================================
+    % BOTTOM ANALYTICAL STRIP: WAVEFORMS + SUMMARY EQUATION PANEL
+    % =========================================================================
+    % Left panel: Astable analytical waveforms
+    \draw[panel] (0.0, -5.6) rectangle (26.0, -0.45);
+    \node[phead, anchor=north west] at (0.2, -0.58) {FORMAS DE ONDA ANAL\'ITICAS — MODO ASTABLE NORMALIZADO ($v/V_{CC}$)};
+
+    % Axes
+    \draw[->, line width=0.8pt] (1.6, -4.9) -- (25.0, -4.9) node[right, font=\scriptsize\bfseries] {$t$};
+    \draw[->, line width=0.8pt] (1.6, -4.9) -- (1.6, -1.42) node[above=1pt, font=\scriptsize\bfseries] {$v/V_{CC}$};
+
+    % Threshold dashed guides (Y in [-4.7, -1.7] => height 3.0)
+    \draw[dashed, InkMid, line width=0.6pt] (1.6, -2.7) -- (24.5, -2.7);
+    \draw[dashed, InkMid, line width=0.6pt] (1.6, -3.7) -- (24.5, -3.7);
+    \node[font=\scriptsize\bfseries, anchor=east] at (1.5, -1.7) {$1$};
+    \node[font=\scriptsize\bfseries, anchor=east] at (1.5, -2.7) {$\tfrac{2}{3}$};
+    \node[font=\scriptsize\bfseries, anchor=east] at (1.5, -3.7) {$\tfrac{1}{3}$};
+    \node[font=\scriptsize\bfseries, anchor=east] at (1.5, -4.7) {$0$};
+
+    % 2 cycles (tH=7.0 cm, tL=3.8 cm => T=10.8 cm)
+    % Output square wave (gray/thin)
+    \draw[draw=InkMid, line width=1.1pt]
+        (1.6,-4.7) -- (1.6,-1.7) -- (8.6,-1.7) -- (8.6,-4.7) -- (12.4,-4.7)
+        -- (12.4,-1.7) -- (19.4,-1.7) -- (19.4,-4.7) -- (23.2,-4.7);
+    \node[font=\scriptsize\sffamily, text=InkMid, anchor=south west] at (2.15, -1.68) {$v_{\mathrm{out}}(t)$};
+
+    % Capacitor exponential charge/discharge curve (bold black)
+    \draw[draw=InkBlack, line width=1.45pt, domain=0:7.0, samples=50]
+        plot ({1.6 + \x}, {-1.7 - 2.0*exp(-\x/10.099)});
+    \draw[draw=InkBlack, line width=1.45pt, domain=0:3.8, samples=40]
+        plot ({8.6 + \x}, {-4.7 + 2.0*exp(-\x/5.482)});
+    \draw[draw=InkBlack, line width=1.45pt, domain=0:7.0, samples=50]
+        plot ({12.4 + \x}, {-1.7 - 2.0*exp(-\x/10.099)});
+    \draw[draw=InkBlack, line width=1.45pt, domain=0:3.8, samples=40]
+        plot ({19.4 + \x}, {-4.7 + 2.0*exp(-\x/5.482)});
+    \node[font=\scriptsize\bfseries, anchor=north, fill=FillPanel, inner sep=1.2pt] at (5.3, -3.22) {$v_C(t)$};
+
+    % Time brackets t_H, t_L, T
+    \draw[<->, line width=0.7pt] (1.6, -5.2) -- (8.6, -5.2) node[midway, fill=FillPanel, font=\scriptsize\bfseries] {$t_H = (R_A+R_B)C\ln 2$};
+    \draw[<->, line width=0.7pt] (8.6, -5.2) -- (12.4, -5.2) node[midway, fill=FillPanel, font=\scriptsize\bfseries] {$t_L = R_B C\ln 2$};
+    \draw[<->, line width=0.7pt] (12.4, -5.2) -- (23.2, -5.2) node[midway, fill=FillPanel, font=\scriptsize\bfseries] {$T = (R_A+2R_B)C\ln 2$};
+
+    % Right panel: Summary equations (100% parameter-agnostic)
+    \draw[panel] (26.6, -5.6) rectangle (48.5, -0.45);
+    \node[phead, anchor=north west] at (26.8, -0.58) {LEY ANAL\'ITICA AGN\'OSTICA (SIN MAGNITUDES QUEMADAS)};
+
+    \node[anchor=north west, font=\small\bfseries\boldmath, inner sep=4pt] at (27.1, -1.35) {%
+        \begin{minipage}{20.8cm}
+        \setlength{\jot}{5pt}
+        $\begin{aligned}
+            V_{\mathrm{TH}} &= \tfrac{2}{3}V_{CC},\quad V_{\mathrm{TR}} = \tfrac{1}{3}V_{CC} \quad (\text{CTRL abierto}) &
+            v_C(t) &= V_\infty + (V_0 - V_\infty)e^{-t/\tau} \\[4pt]
+            T_{\mathrm{mono}} &= R_A C \ln(3) \approx 1.0986\,R_A C &
+            t_H &= (R_A + R_B)C \ln(2),\quad t_L = R_B C \ln(2) \\[4pt]
+            f &= \dfrac{1}{(R_A + 2R_B)C\ln(2)} &
+            D &= \dfrac{R_A + R_B}{R_A + 2R_B} \in \bigl(\tfrac{1}{2}, 1\bigr) \\[4pt]
+            t_H(V_{\mathrm{CTRL}}) &= (R_A+R_B)C\ln\!\left(\dfrac{V_{CC}-\tfrac{1}{2}V_{\mathrm{CTRL}}}{V_{CC}-V_{\mathrm{CTRL}}}\right) &
+            t_L^{\mathrm{sat}} &= R_B C\ln\!\left(\dfrac{\tfrac{2}{3}V_{CC}-V_{CE,\mathrm{sat}}}{\tfrac{1}{3}V_{CC}-V_{CE,\mathrm{sat}}}\right)
+        \end{aligned}$
+        \end{minipage}
+    };
+
+\end{circuitikz}
+\end{document}

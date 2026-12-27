@@ -1,0 +1,70 @@
+% =============================================================================
+% TATTO-02 — APÉNDICE A: GEMELOS DIGITALES Y ARTEFACTOS EMBEBIDOS (ISO 32000-1)
+% =============================================================================
+
+\chapter[Gemelos Digitales]{Gemelos Digitales y Artefactos Computacionales Embebidos}
+\label{chap:appendix_digital_twins}
+
+\section{Incrustación Física bajo ISO 32000-1}
+\label{sec:iso_embedding}
+
+Con el propósito de garantizar reproducibilidad integral y auditoría independiente de cada resultado analítico, tabular y gráfico reportado en el Capítulo~\ref{chap:computational_validation}, el presente documento PDF incrusta físicamente en su árbol de objetos binarios (norma ISO~32000-1~\cite{iso32000}, paquete CTAN \texttt{embedfile}) los cinco artefactos ejecutables y de métricas primarias del proyecto:
+
+\begin{enumerate}
+    \item \textbf{Gemelo Digital Portátil SPICE3f5/NGSPICE (25 BJTs):} \texttt{lm555\_\allowbreak silicon\_\allowbreak core.cir}
+    \item \textbf{Motor de Validación en Python (NumPy/SciPy RK45):} \texttt{validate\_\allowbreak lm555\_\allowbreak agnostic.py}
+    \item \textbf{Motor Independiente en MATLAB~R2026b Núcleo (\texttt{ode45}):} \texttt{validate\_\allowbreak lm555\_\allowbreak agnostic.m}
+    \item \textbf{Métricas y Barridos de Validación (Python):} \texttt{results\_\allowbreak metrics.json}
+    \item \textbf{Métricas de Validación Cruzada Independiente (MATLAB):} \texttt{results\_\allowbreak metrics\_\allowbreak matlab.json}
+\end{enumerate}
+
+\embedfile[
+    desc={TATTO-02 Portable SPICE3f5/NGSPICE 25-BJT LM555 Silicon-Core Digital Twin},
+    filespec={lm555\_silicon\_core.cir}
+]{simulations/spice/lm555_silicon_core.cir}
+
+\embedfile[
+    desc={TATTO-02 Python/SciPy RK45 Event-Driven Parameter-Agnostic Validation Script},
+    filespec={validate\_lm555\_agnostic.py}
+]{simulations/python/validate_lm555_agnostic.py}
+
+\embedfile[
+    desc={TATTO-02 Core MATLAB R2026b ode45 Event-Driven Cross-Validation Script},
+    filespec={validate\_lm555\_agnostic.m}
+]{simulations/matlab/validate_lm555_agnostic.m}
+
+\embedfile[
+    desc={TATTO-02 Python Validation Metrics, VCEsat Sweep and CTRL Modulation Data},
+    filespec={results\_metrics.json}
+]{simulations/python/results_metrics.json}
+
+\embedfile[
+    desc={TATTO-02 Independent MATLAB R2026b Cross-Validation Metrics Output},
+    filespec={results\_metrics\_matlab.json}
+]{simulations/matlab/results_metrics_matlab.json}
+
+\section{Instrucciones de Extracción y Reproducción}
+\label{sec:reproduction_instructions}
+
+Los cinco artefactos embebidos pueden extraerse desde el panel de adjuntos de cualquier visor compatible con ISO~32000-1 o mediante \texttt{pdfdetach -saveall main.pdf} (Poppler). Ubicados en \texttt{simulations/}, la reproducción completa es:
+
+\begin{itemize}\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}\small
+    \item \textbf{Python 3.10+ (\texttt{numpy}, \texttt{scipy}, \texttt{matplotlib}):}
+    \vspace{-4pt}\begin{verbatim}
+python simulations/python/validate_lm555_agnostic.py
+    \end{verbatim}\vspace{-6pt}
+    \item \textbf{MATLAB R2024b--R2026b (núcleo estándar, sin toolboxes adicionales):}
+    \vspace{-4pt}\begin{verbatim}
+matlab -batch "run('simulations/matlab/validate_lm555_agnostic.m')"
+    \end{verbatim}\vspace{-6pt}
+    \item \textbf{NGSPICE (gemelo digital portátil de 25 BJTs):}
+    \vspace{-4pt}\begin{verbatim}
+ngspice -b simulations/spice/lm555_silicon_core.cir
+    \end{verbatim}\vspace{-6pt}
+    \item \textbf{Compilación LuaLaTeX del dossier y figura maestra standalone:}
+    \vspace{-4pt}\begin{verbatim}
+lualatex -output-directory=figures/tikz figures/tikz/master_lm555_silicon.tex
+lualatex main.tex
+lualatex main.tex
+    \end{verbatim}
+\end{itemize}

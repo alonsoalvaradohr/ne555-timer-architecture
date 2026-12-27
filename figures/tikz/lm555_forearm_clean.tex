@@ -1,0 +1,409 @@
+\documentclass[border=0pt]{standalone}
+% =============================================================================
+% TATTO-02 (MAX-FONT) — ANTEBRAZO IZQUIERDO (DIAGRAMA FINE-LINE PURO LM555)
+% Arquitectura interna bipolar a nivel silicio (25 BJTs Q1..Q25 + red externa)
+% MediaBox 1:1 identico al Proyecto 01: (-2.5,-1.5) rectangle (51,30)
+% 100% tinta negra pura (0 G / 0 g) | fondo transparente | 0 prosa / 0 marcos
+% =============================================================================
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{calc,arrows.meta}
+\usepackage[american, cute inductors]{circuitikz}
+
+\ctikzset{
+    bipoles/thickness = 1.4,
+    bipoles/border margin = 1.0,
+    nodes width = 0.05,
+    resistors/scale = 0.62,
+    capacitors/scale = 0.72,
+    diodes/scale = 0.56,
+    transistors/scale = 0.68,
+    transistors/thickness = 1.45,
+    grounds/thickness = 1.5
+}
+
+% Pure black fine-line styles (zero gray, zero fill except solid dots)
+\tikzset{
+    rail/.style = {draw=black, line width=1.65pt, line cap=round, line join=round},
+    wire/.style = {draw=black, line width=1.15pt, line cap=round, line join=round},
+    dot/.style  = {circle, fill=black, draw=black, inner sep=1.35pt},
+    pinball/.style = {circle, draw=black, line width=1.25pt, inner sep=2.2pt},
+    qlbl/.style = {font=\normalsize\bfseries\boldmath, text=black, inner sep=0.8pt},
+    plbl/.style = {font=\large\bfseries\boldmath, text=black, inner sep=1.0pt},
+    rlbl/.style = {font=\large\bfseries\boldmath, text=black, inner sep=1.0pt}
+}
+
+% Jump-over arc with NO white fill (transparent background, pure 0 G ink)
+\newcommand{\hjump}[2]{% #1=x, #2=y (breaks horizontal line over vertical at #1)
+    \draw[wire] ({#1-0.22},#2) arc[start angle=180, end angle=0, radius=0.22];
+}
+\newcommand{\vjump}[2]{% #1=x, #2=y (breaks vertical line over horizontal at #2)
+    \draw[wire] (#1,{#2-0.22}) arc[start angle=-90, end angle=90, radius=0.22];
+}
+
+\begin{document}
+\begin{circuitikz}[x=1cm, y=1cm]
+
+    % =========================================================================
+    % GLOBAL POWER & GROUND RAILS (Y_VCC = 11.2, Y_GND = 0.9)
+    % =========================================================================
+    \draw[rail] (1.6, 11.2) -- (47.4, 11.2);
+    \node[pinball] (pin_vcc) at (0.9, 11.2) {};
+    \draw[rail] (pin_vcc.east) -- (1.6, 11.2);
+    \node[plbl, anchor=east] at (0.55, 11.2) {$V_{CC}$};
+
+    \draw[rail] (1.6, 0.9) -- (48.0, 0.9);
+    \node[ground, line width=1.4pt] at (48.0, 0.9) {};
+    \node[plbl, anchor=north] at (48.0, 0.1) {$\mathrm{GND}$};
+
+    % =========================================================================
+    % STAGE 0: EXTERNAL ASTABLE RC NETWORK (X = 0.0 .. 4.6)
+    % =========================================================================
+    \draw[wire] (2.4, 11.2) to[R] (2.4, 8.2);
+    \node[rlbl, anchor=west] at (2.82, 9.7) {$R_A$};
+
+    \node[dot] (ext_disch) at (2.4, 7.6) {};
+    \draw[wire] (2.4, 8.2) -- (ext_disch) -- (2.4, 6.9);
+
+    \draw[wire] (2.4, 6.9) to[R] (2.4, 4.1);
+    \node[rlbl, anchor=west] at (2.82, 5.5) {$R_B$};
+
+    \node[dot] (ext_vc) at (2.4, 3.6) {};
+    \draw[wire] (2.4, 4.1) -- (ext_vc) -- (2.4, 2.9);
+
+    \draw[wire] (2.4, 2.9) to[C] (2.4, 0.9);
+    \node[rlbl, anchor=west] at (2.88, 1.9) {$C$};
+
+    % DISCH pin 7 & bottom feedback bus along Y = 0.05 (zero internal collisions)
+    \node[pinball] (pin_disch) at (0.8, 7.6) {};
+    \draw[wire] (ext_disch) -- (pin_disch.east);
+    \node[plbl, anchor=east] at (0.45, 7.6) {$\mathrm{DISCH}$};
+    \draw[wire] (pin_disch.south) -- (0.8, 0.05) -- (39.6, 0.05);
+
+    % External THRES/TRIG split
+    \draw[wire] (ext_vc) -- (4.3, 3.6);
+    \node[dot] at (4.3, 3.6) {};
+    \node[pinball] (pin_trig) at (4.3, 2.8) {};
+    \draw[wire] (4.3, 3.6) -- (pin_trig.north);
+    \node[plbl, anchor=east] at (3.98, 2.55) {$\mathrm{TRIG}$};
+    \draw[wire] (4.3, 3.6) -- (4.3, 5.6);
+    \node[pinball] (pin_thres) at (4.3, 6.2) {};
+    \draw[wire] (4.3, 5.6) -- (pin_thres.south);
+    \node[plbl, anchor=south] at (4.3, 6.58) {$\mathrm{THRES}$};
+
+    % =========================================================================
+    % STAGE 1: INTERNAL 3xR RESISTIVE DIVIDER (X = 6.7)
+    % =========================================================================
+    \draw[wire] (6.7, 11.2) to[R] (6.7, 8.2);
+    \node[rlbl, anchor=west] at (7.05, 9.7) {$R_7$};
+
+    \node[dot] (n_vth) at (6.7, 7.6) {};
+    \draw[wire] (6.7, 8.2) -- (n_vth) -- (6.7, 6.9);
+
+    \draw[wire] (6.7, 6.9) to[R] (6.7, 4.4);
+    \node[rlbl, anchor=west] at (7.05, 5.65) {$R_8$};
+
+    \node[dot] (n_vtr) at (6.7, 3.6) {};
+    \draw[wire] (6.7, 4.4) -- (n_vtr) -- (6.7, 3.1);
+
+    \draw[wire] (6.7, 3.1) to[R] (6.7, 0.9);
+    \node[rlbl, anchor=west] at (7.05, 2.0) {$R_9$};
+
+    % CTRL pin 5 tap at 2/3 VCC
+    \node[pinball] (pin_ctrl) at (5.3, 7.6) {};
+    \draw[wire] (n_vth) -- (pin_ctrl.east);
+    \node[plbl, anchor=south] at (5.3, 7.98) {$\mathrm{CTRL}$};
+
+    % =========================================================================
+    % STAGE 2: THRESHOLD COMPARATOR — Q1..Q8 + D_TH + R_TH (X = 9.4 .. 19.3)
+    % =========================================================================
+    % PNP Active Mirror (Q5 diode-connected, Q6 mirror)
+    \node[pnp, xscale=-1] (Q5) at (12.0, 9.6) {};
+    \node[pnp]           (Q6) at (16.4, 9.6) {};
+    \draw[wire] (Q5.E) -- (12.0, 11.2);
+    \draw[wire] (Q6.E) -- (16.4, 11.2);
+    \draw[wire] (Q5.B) -- (Q6.B);
+    \draw[wire] (Q5.C) -- (12.0, 8.3);
+    \node[dot] at (12.0, 8.65) {};
+    \draw[wire] (12.0, 8.65) -- (13.35, 8.65) -- (13.35, 9.6) -- (Q5.B);
+    \node[qlbl, anchor=east] at (11.25, 9.7) {$Q_5$};
+    \node[qlbl, anchor=west] at (17.15, 9.7) {$Q_6$};
+
+    % NPN Darlington Input (Q1, Q2) & Ref (Q4, Q3)
+    \node[npn]           (Q1) at (10.5, 6.2) {};
+    \node[npn]           (Q2) at (12.0, 4.7) {};
+    \node[npn, xscale=-1] (Q4) at (17.9, 6.2) {};
+    \node[npn, xscale=-1] (Q3) at (16.4, 4.7) {};
+
+    \node[qlbl, anchor=east] at (9.72, 6.72) {$Q_1$};
+    \node[qlbl, anchor=east] at (11.28, 4.35) {$Q_2$};
+    \node[qlbl, anchor=east] at (17.18, 6.65) {$Q_4$};
+    \node[qlbl, anchor=west] at (17.12, 4.35) {$Q_3$};
+
+    % Input Darlington links
+    \draw[wire] (Q1.E) |- (Q2.B);
+    \draw[wire] (Q1.C) |- (12.0, 7.2) -- (Q5.C);
+    \node[dot] at (12.0, 7.2) {};
+    \draw[wire] (Q2.C) -- (12.0, 7.2);
+
+    % Ref Darlington links
+    \draw[wire] (Q4.E) |- (Q3.B);
+    \draw[wire] (Q4.C) |- (16.4, 7.2) -- (Q6.C);
+    \node[dot] at (16.4, 7.2) {};
+    \draw[wire] (Q3.C) -- (16.4, 7.2);
+
+    % Tail node & NPN Tail Mirror (Q7 sink, Q8 diode ref)
+    \draw[wire] (Q2.E) |- (14.2, 3.65) -| (Q3.E);
+    \node[dot] at (14.2, 3.65) {};
+    \node[npn, xscale=-1] (Q7) at (14.2, 2.2) {};
+    \node[npn]            (Q8) at (18.6, 2.2) {};
+    \draw[wire] (14.2, 3.65) -- (Q7.C);
+    \draw[wire] (Q7.E) -- (14.2, 0.9);
+    \draw[wire] (Q8.E) -- (18.6, 0.9);
+    \draw[wire] (Q7.B) -- (Q8.B);
+    \draw[wire] (Q8.C) -- (18.6, 8.2);
+    \draw[wire] (18.6, 8.2) to[R] (18.6, 11.2);
+    \draw[wire] (Q8.B) -| (17.9, 3.15) -- (18.6, 3.15);
+    \node[dot] at (18.6, 3.15) {};
+    \node[qlbl, anchor=east] at (13.45, 2.15) {$Q_7$};
+    \node[qlbl, anchor=west] at (19.32, 2.15) {$Q_8$};
+
+    % THRES input routing (breaks over R8 cleanly with transparent arc)
+    \draw[wire] (pin_thres.east) -- (6.48, 6.2);
+    \hjump{6.7}{6.2}
+    \draw[wire] (6.92, 6.2) -- (Q1.B);
+
+    % 2/3 VCC ref routing to Q4.B (breaks cleanly over Q1.C at 10.5 and Q5/Q2 col at 12.0 & Q6 at 16.4)
+    \draw[wire] (n_vth) -- (10.28, 7.6);
+    \hjump{10.5}{7.6}
+    \draw[wire] (10.72, 7.6) -- (11.78, 7.6);
+    \hjump{12.0}{7.6}
+    \draw[wire] (12.22, 7.6) -- (16.18, 7.6);
+    \hjump{16.4}{7.6}
+    \draw[wire] (16.62, 7.6) -- (18.38, 7.6);
+    \hjump{18.6}{7.6}
+    \draw[wire] (18.82, 7.6) -- (19.1, 7.6) |- (Q4.B);
+
+    % Steering diode D_TH + resistor R_TH from N_TH_OUT (16.4,8.25) toward SR latch
+    \node[dot] at (16.4, 8.25) {};
+    \draw[wire] (16.4, 8.25) -- (16.95, 8.25) to[D] (18.25, 8.25) -- (18.38, 8.25);
+    \hjump{18.6}{8.25}
+    \draw[wire] (18.82, 8.25) -- (28.0, 8.25) to[R] (29.8, 8.25);
+    \node[qlbl, anchor=south] at (17.6, 8.65) {$D_{\mathrm{TH}}$};
+    \node[qlbl, anchor=south] at (28.9, 8.65) {$R_{\mathrm{TH}}$};
+
+    % =========================================================================
+    % STAGE 3: TRIGGER COMPARATOR — Q9..Q13, Q15, Q18, Q19 (X = 20.0 .. 29.0)
+    % =========================================================================
+    % PNP Tail Mirror (Q18 diode ref, Q9 tail source)
+    \node[pnp, xscale=-1] (Q18) at (20.7, 9.6) {};
+    \node[pnp]            (Q9)  at (24.4, 9.6) {};
+    \draw[wire] (Q18.E) -- (20.7, 11.2);
+    \draw[wire] (Q9.E)  -- (24.4, 11.2);
+    \draw[wire] (Q18.B) -- (Q9.B);
+    \draw[wire] (Q18.C) -- (20.7, 8.55);
+    \node[dot] at (20.7, 8.55) {};
+    \draw[wire] (20.7, 8.55) -| (21.65, 9.6) -- (Q18.B);
+    \draw[wire] (20.7, 8.55) -- (20.7, 8.47);
+    \vjump{20.7}{8.25}
+    \draw[wire] (20.7, 8.03) -- (20.7, 7.6);
+    \draw[wire] (20.7, 7.6) to[R] (20.7, 5.0);
+    \draw[wire] (20.7, 5.0) -- (20.7, 0.9);
+    \node[qlbl, anchor=east] at (20.0, 9.75) {$Q_{18}$};
+    \node[qlbl, anchor=west] at (25.15, 9.75) {$Q_9$};
+
+    % PNP Darlington Diff Pair (Q10,Q11 input TRIG; Q13,Q12 ref 1/3 VCC)
+    \node[pnp]           (Q10) at (21.8, 5.1) {};
+    \node[pnp]           (Q11) at (23.0, 6.7) {};
+    \node[pnp, xscale=-1] (Q13) at (27.1, 5.1) {};
+    \node[pnp, xscale=-1] (Q12) at (25.8, 6.7) {};
+
+    \node[qlbl, anchor=west] at (22.05, 5.05) {$Q_{10}$};
+    \node[qlbl, anchor=east] at (22.3, 7.15) {$Q_{11}$};
+    \node[qlbl, anchor=west] at (27.78, 5.38) {$Q_{13}$};
+    \node[qlbl, anchor=west] at (26.5, 7.15) {$Q_{12}$};
+
+    % Tail bus from Q9.C to Q11.E and Q12.E (jumps over D_TH rail at Y=8.25!)
+    \draw[wire] (Q9.C) -- (24.4, 8.47);
+    \vjump{24.4}{8.25}
+    \draw[wire] (24.4, 8.03) -- (24.4, 7.75);
+    \node[dot] at (24.4, 7.75) {};
+    \draw[wire] (Q11.E) |- (24.4, 7.75) -| (Q12.E);
+
+    % Darlington emitter-to-base links
+    \draw[wire] (Q10.E) |- (Q11.B);
+    \draw[wire] (Q13.E) |- (Q12.B);
+
+    % NPN Active Mirror (Q15 diode, Q19 sink pulling B16 to GND)
+    \node[npn, xscale=-1] (Q15) at (23.0, 2.2) {};
+    \node[npn]            (Q19) at (27.6, 2.2) {};
+
+    % Collectors: Q10,Q11 -> Q15 (diode); Q12,Q13 -> GND
+    \draw[wire] (Q10.C) |- (23.0, 3.65) -- (Q15.C);
+    \draw[wire] (Q11.C) -- (23.0, 3.65);
+    \node[dot] at (23.0, 3.65) {};
+
+    \draw[wire] (Q13.C) |- (25.8, 3.65) -- (25.8, 0.9);
+    \draw[wire] (Q12.C) -- (25.8, 3.65);
+    \node[dot] at (25.8, 3.65) {};
+
+    \draw[wire] (Q15.E) -- (23.0, 0.9);
+    \draw[wire] (Q19.E) -- (27.6, 0.9);
+    \draw[wire] (Q15.B) -- (25.58, 2.2);
+    \hjump{25.8}{2.2}
+    \draw[wire] (26.02, 2.2) -- (Q19.B);
+    \node[dot] at (23.0, 3.15) {};
+    \draw[wire] (23.0, 3.15) -| (22.3, 2.2) -- (Q15.B);
+    \node[qlbl, anchor=north west] at (23.3, 1.85) {$Q_{15}$};
+    \node[qlbl, anchor=west]       at (28.32, 2.15) {$Q_{19}$};
+
+    % TRIG routing from ext_vc (4.3, 2.8) to Q10.B — clean horizontal corridor at Y = 2.8!
+    % Wait: use Y = 2.8 jumping only over R9(6.7), Q7(14.2), Q8(18.6), R_bref(20.7) -> even cleaner:
+    % run TRIG at Y = 4.0? Let's check: Y=2.8 is super straight!
+    \draw[wire] (pin_trig.east) -- (6.48, 2.8);
+    \hjump{6.7}{2.8}
+    \draw[wire] (6.92, 2.8) -- (13.98, 2.8);
+    \hjump{14.2}{2.8}
+    \draw[wire] (14.42, 2.8) -- (18.38, 2.8);
+    \hjump{18.6}{2.8}
+    \draw[wire] (18.82, 2.8) -- (20.48, 2.8);
+    \hjump{20.7}{2.8}
+    \draw[wire] (20.92, 2.8) -- (21.1, 2.8) |- (Q10.B);
+
+    % 1/3 VCC ref routing from n_vtr (6.7, 3.6) along Y = 3.6? Wait: Q10.C, Q15 col are at 3.65!
+    % Put 1/3 VCC ref along Y = 4.05 cleanly up into Q13.B!
+    \draw[wire] (n_vtr) -- (9.2, 3.6) -- (9.2, 4.05) -- (13.98, 4.05);
+    \hjump{14.2}{4.05}
+    \draw[wire] (14.42, 4.05) -- (18.38, 4.05);
+    \hjump{18.6}{4.05}
+    \draw[wire] (18.82, 4.05) -- (20.48, 4.05);
+    \hjump{20.7}{4.05}
+    \draw[wire] (20.92, 4.05) -- (21.58, 4.05);
+    \hjump{21.8}{4.05}
+    \draw[wire] (22.02, 4.05) -- (22.78, 4.05);
+    \hjump{23.0}{4.05}
+    \draw[wire] (23.22, 4.05) -- (25.58, 4.05);
+    \hjump{25.8}{4.05}
+    \draw[wire] (26.02, 4.05) -- (28.05, 4.05) |- (Q13.B);
+
+    % =========================================================================
+    % STAGE 4: CROSS-COUPLED NPN SR LATCH + Q25 RESET (X = 29.8 .. 36.8)
+    % =========================================================================
+    \draw[wire] (31.5, 11.2) to[R] (31.5, 8.6);
+    \node[rlbl, anchor=west] at (31.82, 9.95) {$R_{L1}$};
+    \draw[wire] (35.3, 11.2) to[R] (35.3, 8.6);
+    \node[rlbl, anchor=west] at (35.62, 9.95) {$R_{L2}$};
+
+    \node[npn] (Q16) at (31.5, 2.7) {};
+    \node[npn] (Q17) at (35.6, 2.7) {};
+    \draw[wire] (Q16.E) -- (31.5, 0.9);
+    \draw[wire] (Q17.E) -- (35.6, 0.9);
+    \node[qlbl, anchor=west] at (32.15, 2.45) {$Q_{16}$};
+    \node[qlbl, anchor=west] at (36.22, 2.45) {$Q_{17}$};
+
+    % Nodes QB (31.5, 6.8) and QINT (35.6, 6.4)
+    \draw[wire] (31.5, 8.6) -- (Q16.C);
+    \draw[wire] (35.3, 8.6) -- (35.6, 8.6) -- (Q17.C);
+    \node[dot] (QB)   at (31.5, 6.8) {};
+    \node[dot] (QINT) at (35.6, 6.4) {};
+
+    % Cross-coupling diagonal-free orthogonal Manhattan (zero resistor overlap)
+    % QB -> Q17.B via R_C1 at Y = 5.5
+    \draw[wire] (QB) -- (32.2, 6.8) -- (32.2, 5.5) to[R] (34.4, 5.5) -- (34.4, 2.7) -- (Q17.B);
+    % QINT -> B16 (29.8, 2.7) via R_C2 at Y = 4.15 (jumps cleanly over vertical 34.4)
+    \draw[wire] (QINT) -- (34.9, 6.4) -- (34.9, 4.15) -- (34.62, 4.15);
+    \hjump{34.4}{4.15}
+    \draw[wire] (34.18, 4.15) -- (33.5, 4.15) to[R] (31.0, 4.15) -- (30.2, 4.15) -- (30.2, 2.7);
+    \draw[wire] (29.8, 8.25) -- (29.8, 2.7) -- (Q16.B);
+    \node[dot] (B16) at (29.8, 2.7) {};
+    \node[dot] at (30.2, 2.7) {};
+
+    % Q19 collector pulls B16 down (TRIG override!)
+    \draw[wire] (Q19.C) -- (27.6, 3.3) -| (29.8, 2.7);
+
+    % PNP Reset override transistor Q25 (E = QB, C = GND, B = RST pin 4)
+    \node[pnp] (Q25) at (30.8, 9.6) {};
+    \draw[wire] (Q25.E) -- (30.8, 10.65) -- (32.85, 10.65) -- (32.85, 6.8) -- (QB);
+    \node[dot] at (32.2, 6.8) {};
+    \draw[wire] (Q25.C) -- (30.8, 8.47);
+    \vjump{30.8}{8.25}
+    \draw[wire] (30.8, 8.03) -- (30.8, 7.6);
+    \node[ground, scale=0.68, line width=1.2pt] at (30.8, 7.6) {};
+    \node[pinball] (pin_rst) at (28.9, 9.6) {};
+    \draw[wire] (Q25.B) -- (pin_rst.east);
+    \node[plbl, anchor=south] at (28.9, 10.0) {$\mathrm{RST}$};
+    \node[qlbl, anchor=south east] at (30.55, 10.2) {$Q_{25}$};
+
+    % =========================================================================
+    % STAGE 5: OPEN-COLLECTOR DISCHARGE Q14 (X = 39.6)
+    % =========================================================================
+    \node[dot] (qint_out) at (35.6, 7.0) {};
+    \node[npn] (Q14) at (39.6, 2.9) {};
+    \draw[wire] (qint_out) -- (37.6, 7.0) -- (37.6, 2.9) to[R] (38.9, 2.9) -- (Q14.B);
+    \draw[wire] (Q14.E) -- (39.6, 0.9);
+    \node[qlbl, anchor=west] at (40.78, 2.9) {$Q_{14}$};
+    % Strict orthogonal Manhattan collector drop (jumps over GND once) to DISCH bus
+    \draw[wire] (Q14.C) -| (40.55, 1.12);
+    \vjump{40.55}{0.9}
+    \draw[wire] (40.55, 0.68) -- (40.55, 0.05) -- (39.6, 0.05);
+
+    % =========================================================================
+    % STAGE 6: TOTEM-POLE OUTPUT STAGE — Q20..Q24 (X = 41.8 .. 48.0)
+    % =========================================================================
+    % Phase splitter Q20
+    \draw[wire] (37.6, 5.2) to[R] (41.6, 5.2);
+    \node[dot] at (37.6, 5.2) {};
+    \node[npn] (Q20) at (42.5, 5.2) {};
+    \draw[wire] (41.6, 5.2) -- (Q20.B);
+    \draw[wire] (Q20.C) -- (42.5, 7.6);
+    \node[dot] (N_HI) at (42.5, 7.6) {};
+    \draw[wire] (N_HI) to[R] (42.5, 11.2);
+    \draw[wire] (Q20.E) -- (42.5, 3.7);
+    \node[dot] (N_LO) at (42.5, 3.7) {};
+    \draw[wire] (N_LO) -- (42.5, 3.2) to[R] (42.5, 0.9);
+    \node[qlbl, anchor=north west] at (42.85, 4.75) {$Q_{20}$};
+
+    % Upper Darlington pull-up (Q21, Q22) + current-limit Q23 + R_sc
+    \node[npn] (Q21) at (44.4, 8.2) {};
+    \node[npn] (Q22) at (46.0, 6.7) {};
+    \node[npn] (Q23) at (44.4, 5.2) {};
+    \draw[wire] (N_HI) -| (43.35, 8.2) -- (Q21.B);
+    \draw[wire] (Q21.C) -- (44.4, 11.2);
+    \draw[wire] (Q22.C) -- (46.0, 11.2);
+    \draw[wire] (Q21.E) |- (Q22.B);
+    \draw[wire] (Q22.E) -- (46.0, 5.9);
+    \node[dot] at (46.0, 5.9) {};
+    \draw[wire] (46.0, 5.9) to[R] (46.0, 3.9);
+    \draw[wire] (46.0, 5.9) -| (45.2, 5.2) -- (Q23.B);
+    % Q23 collector connects to N_HI (shunts Q21 base drive on overcurrent)
+    \draw[wire] (Q23.C) -- (44.4, 6.5) -- (43.35, 6.5) -- (43.35, 7.6);
+    \node[dot] at (43.35, 7.6) {};
+    \node[qlbl, anchor=south west] at (44.65, 8.75) {$Q_{21}$};
+    \node[qlbl, anchor=west]       at (46.65, 6.85) {$Q_{22}$};
+    \node[qlbl, anchor=east]       at (43.75, 5.25) {$Q_{23}$};
+
+    % Lower pull-down Q24
+    \node[npn] (Q24) at (46.0, 2.3) {};
+    \draw[wire] (N_LO) -- (44.0, 3.7) |- (Q24.B);
+    \draw[wire] (Q24.E) -- (46.0, 0.9);
+    \draw[wire] (Q24.C) -- (46.0, 3.9);
+    \node[dot] (OUTNODE) at (46.0, 3.9) {};
+    \draw[wire] (Q23.E) |- (OUTNODE);
+    \node[qlbl, anchor=west] at (46.65, 2.25) {$Q_{24}$};
+
+    % OUT pin 3
+    \node[pinball] (pin_out) at (48.0, 3.9) {};
+    \draw[wire] (OUTNODE) -- (pin_out.west);
+    \node[plbl, anchor=south] at (48.0, 4.35) {$\mathrm{OUT}$};
+
+    % =========================================================================
+    % SHARED MEDIABOX 1:1 WITH PROJECT 01 & PROJECT 04
+    % (-2.5,-1.5) rectangle (51,30) -> 53.5 x 31.5 cm = 1516.535 x 892.913 pt
+    % =========================================================================
+    \pgfresetboundingbox
+    \path[use as bounding box] (-2.5,-1.5) rectangle (51,30);
+\end{circuitikz}
+\end{document}

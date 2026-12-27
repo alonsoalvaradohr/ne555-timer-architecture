@@ -1,0 +1,154 @@
+* =============================================================================
+* TATTO-02 — LM555 SILICON-LEVEL DIGITAL TWIN (25-BJT CORE, SPICE3f5/NGSPICE)
+* =============================================================================
+* Unvalidated educational parametric reconstruction inspired by Signetics
+* SE555-NE555 / TI LM555 architecture (Q1..Q25, 3x5k divider, Darlington diff
+* comparators with active mirrors, cross-coupled SR latch, RST override Q25,
+* open-collector discharge Q14, and totem-pole output Q20..Q24 with limit Q23).
+*
+* Note: Embedded in main.pdf (ISO 32000-1) as portable SPICE3f5/NGSPICE twin;
+*       numerical cross-validation executed in Python (SciPy) + MATLAB R2026b.
+* Run in NGSPICE: ngspice -b lm555_silicon_core.cir
+* =============================================================================
+
+.options method=gear reltol=1e-4 abstol=1e-10 vntol=1e-6 itl4=80
+
+* --- Global Parametric Design Variables (Parameter-Agnostic Testbench) ---
+.param Vcc  = 12
+.param Ra   = 10k
+.param Rb   = 10k
+.param Cext = 100n
+.param Rload = 1k
+.param Cctrl = 10n
+
+* --- Gummel-Poon Bipolar Process Models (Planar Integrated 555-Class) ---
+.model QN_555 NPN(IS=1e-14 BF=150 BR=2 VAF=80 VAR=20 IK=0.05 RB=100 RC=20 RE=2
++                 CJE=0.8p CJC=0.6p TF=0.3n TR=20n VJE=0.75 VJC=0.70)
+.model QN_555_PWR NPN(IS=1e-13 BF=120 BR=2 VAF=60 VAR=15 IK=0.30 RB=20 RC=0.5 RE=0.2
++                     CJE=3p CJC=2p TF=0.6n TR=30n VJE=0.75 VJC=0.70)
+.model QP_555 PNP(IS=1e-14 BF=80 BR=1.5 VAF=50 VAR=15 IK=0.02 RB=150 RC=30 RE=3
++                 CJE=1.0p CJC=0.8p TF=2.0n TR=80n VJE=0.75 VJC=0.70)
+.model D_555 D(IS=1e-14 N=1.05 RS=5 CJO=0.5p TT=2n)
+
+* =============================================================================
+* SUBCIRCUIT: LM555_SILICON (DIP-8 Pin Order: 1..8)
+* 1=GND  2=TRIG  3=OUT  4=RST  5=CTRL  6=THRES  7=DISCH  8=VCC
+* =============================================================================
+.subckt LM555_SILICON GND TRIG OUT RST CTRL THRES DISCH VCC
+
+* --- 1. Internal 3x5k Ratiometric Resistive Divider ---
+R7  VCC   CTRL   5k
+R8  CTRL  N_VTR  5k
+R9  N_VTR GND    5k
+
+* --- 2. Bias Current Mirrors (NPN Tail Sink & PNP Tail Source) ---
+R_BREF VCC       N_NBIAS 10k
+Q8     N_NBIAS   N_NBIAS GND QN_555
+Q7     N_TH_TAIL N_NBIAS GND QN_555
+
+R_PREF N_PBIAS   GND     6.8k
+Q18    N_PBIAS   N_PBIAS VCC QP_555
+Q9     N_TR_TAIL N_PBIAS VCC QP_555
+
+* --- 3. Threshold Comparator (NPN Darlington Diff Pair + PNP Active Mirror) ---
+Q1    N_TH_L   THRES     N_Q1E     QN_555
+Q2    N_TH_L   N_Q1E     N_TH_TAIL QN_555
+R_E1  N_Q1E    N_TH_TAIL 100k
+
+Q4    N_TH_OUT CTRL      N_Q4E     QN_555
+Q3    N_TH_OUT N_Q4E     N_TH_TAIL QN_555
+R_E4  N_Q4E    N_TH_TAIL 100k
+
+Q5    N_TH_L   N_TH_L    VCC       QP_555
+Q6    N_TH_OUT N_TH_L    VCC       QP_555
+
+* Steering diode prevents reverse drain of latch node B16 in deadband
+D_TH  N_TH_OUT N_TH_D    D_555
+R_TH  N_TH_D   B16       27k
+
+* --- 4. Trigger Comparator (PNP Darlington Diff Pair + NPN Active Mirror) ---
+Q10   N_TR_L   TRIG      N_Q10E    QP_555
+Q11   N_TR_L   N_Q10E    N_TR_TAIL QP_555
+R_E10 N_TR_TAIL N_Q10E   100k
+
+Q13   N_TR_H   N_VTR     N_Q13E    QP_555
+Q12   N_TR_H   N_Q13E    N_TR_TAIL QP_555
+R_E13 N_TR_TAIL N_Q13E   100k
+R_TRD N_TR_H   GND       1k
+
+Q15   N_TR_L   N_TR_L    GND       QN_555
+Q19   B16      N_TR_L    GND       QN_555
+
+* --- 5. Cross-Coupled NPN SR Latch + Active-Low Reset Override (Q25) ---
+* QINT=HIGH => Discharge ON, Output LOW | QINT=LOW => Discharge OFF, Output HIGH
+* Priority: RST=LOW > TRIG<1/3*VCC > THRES>2/3*VCC > HOLD
+R_L1  VCC      QB        4.7k
+R_L2  VCC      QINT      4.7k
+Q16   QB       B16       GND       QN_555
+Q17   QINT     B17       GND       QN_555
+R_C1  QB       B17       22k
+R_B17 B17      GND       10k
+R_C2  QINT     B16       22k
+R_B16 B16      GND       22k
+Q25   GND      RST       QB        QP_555
+
+* --- 6. Open-Collector Discharge Transistor (Q14 === Q_dis) ---
+R_D14 QINT     B14       10k
+Q14   DISCH    B14       GND       QN_555_PWR
+
+* --- 7. Totem-Pole Output Stage with Short-Circuit Limit (Q20..Q24) ---
+R_B20 QINT     B20       10k
+R_C20 VCC      N_HI      3.3k
+R_E20 N_LO     GND       1.5k
+Q20   N_HI     B20       N_LO      QN_555
+
+Q21   VCC      N_HI      N_DAR     QN_555
+Q22   VCC      N_DAR     N_Q22E    QN_555_PWR
+R_SC  N_Q22E   OUT       3.3
+Q23   N_HI     N_Q22E    OUT       QN_555
+
+Q24   OUT      N_LO      GND       QN_555_PWR
+
+.ends LM555_SILICON
+
+* =============================================================================
+* TESTBENCH 1: ASTABLE MULTIVIBRATOR
+* Analytical: tH = (Ra+Rb)*C*ln(2), tL = Rb*C*ln(2), f = 1/((Ra+2*Rb)*C*ln(2))
+* =============================================================================
+VDD_AST VCC_A 0 DC {Vcc}
+X555_AST 0 VC_A OUT_A VCC_A CTRL_A VC_A DISCH_A VCC_A LM555_SILICON
+RA_A     VCC_A   DISCH_A {Ra}
+RB_A     DISCH_A VC_A    {Rb}
+C_A      VC_A    0       {Cext} IC={0.1*Vcc}
+CCTRL_A  CTRL_A  0       {Cctrl}
+RL_A     OUT_A   0       {Rload}
+
+* =============================================================================
+* TESTBENCH 2: MONOSTABLE ONE-SHOT (Active-Low Trigger Pulse)
+* Analytical: Tmono = Ra*C*ln(3)
+* =============================================================================
+VDD_MON VCC_M 0 DC {Vcc}
+VTRIG_M TRIG_M 0 PULSE({Vcc} 0 0.5m 1u 1u 0.1m 20m)
+X555_MON 0 TRIG_M OUT_M VCC_M CTRL_M VC_M VC_M VCC_M LM555_SILICON
+RA_M     VCC_M  VC_M   {Ra}
+C_M      VC_M   0      {Cext} IC=0
+CCTRL_M  CTRL_M 0      {Cctrl}
+RL_M     OUT_M  0      {Rload}
+
+* --- Transient Analysis (UIC + Gear Method) ---
+.tran 5u 10m 0 5u uic
+
+* --- Automated Measurements (NGSPICE Control Block) ---
+.control
+run
+meas tran tH TRIG v(OUT_A) VAL={0.5*Vcc} RISE=2 TARG v(OUT_A) VAL={0.5*Vcc} FALL=2
+meas tran tL TRIG v(OUT_A) VAL={0.5*Vcc} FALL=2 TARG v(OUT_A) VAL={0.5*Vcc} RISE=3
+meas tran Tmono TRIG v(OUT_M) VAL={0.5*Vcc} RISE=1 TARG v(OUT_M) VAL={0.5*Vcc} FALL=1
+let Tper = tH + tL
+let freq = 1 / Tper
+let duty = tH / Tper
+print tH tL Tper freq duty Tmono
+quit
+.endc
+
+.end

@@ -1,0 +1,6 @@
+# Preserve reproducible PDF attachment bytes across platforms.
+simulations/spice/lm555_silicon_core.cir text eol=lf
+simulations/python/results_metrics.json text eol=lf
+simulations/matlab/results_metrics_matlab.json text eol=lf
+simulations/matlab/validate_lm555_agnostic.m text eol=lf
+simulations/python/validate_lm555_agnostic.py text eol=lf
