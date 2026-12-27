@@ -1,16 +1,51 @@
+<div align="center">
+
 # NE555 Timer Architecture
+### Temporizador bipolar: comparadores, biestable SR y etapas funcionales
 
-**Temporizador bipolar · arquitectura funcional**
+[![LaTeX](https://img.shields.io/badge/LaTeX-TikZ-479A5F?style=for-the-badge&logo=latex)](figures/tikz/IC-555-01/IC-555-01_NE555_architecture.tex)
+[![Lámina](https://img.shields.io/badge/Lamina-IC--555--01-005596?style=for-the-badge)](figures/tikz/IC-555-01/IC-555-01_NE555_architecture.pdf)
+[![Estado](https://img.shields.io/badge/Estado-Dossier_en_revision-64748B?style=for-the-badge)](PLAN.md)
 
-**Estado:** Lámina IC-555-01 publicada; dossier técnico en revisión. · `TATTO-02`
+[Atlas de ingeniería](https://github.com/alonsoalvaradohr/engineering-visual-atlas) · [Objetivo](GOAL.md) · [Plan](PLAN.md)
 
-[Atlas de ingeniería visual](https://github.com/alonsoalvaradohr/engineering-visual-atlas) · [Objetivo](GOAL.md) · [Plan](PLAN.md)
+</div>
 
-[![Lámina funcional IC-555-01 del NE555 bipolar](figures/tikz/IC-555-01/IC-555-01_NE555_architecture.png)](figures/tikz/IC-555-01/IC-555-01_NE555_architecture.pdf)
+---
 
-[PDF vectorial](figures/tikz/IC-555-01/IC-555-01_NE555_architecture.pdf) · [Fuente LaTeX](figures/tikz/IC-555-01/IC-555-01_NE555_architecture.tex) · [Dossier candidato en revisión](https://github.com/alonsoalvaradohr/ne555-timer-architecture/pull/1)
+## Vista previa del esquema maestro
 
-La lámina es autónoma y representa la arquitectura funcional; no constituye una extracción ni una certificación de la topología transistor a transistor. El dossier integral aún no está publicado en la rama principal.
+<div align="center">
+
+[![NE555 Timer Architecture: figura original](figures/tikz/IC-555-01/IC-555-01_NE555_architecture.png)](figures/tikz/IC-555-01/IC-555-01_NE555_architecture.pdf)
+
+*Lámina funcional original IC-555-01.*
+
+[PDF vectorial](figures/tikz/IC-555-01/IC-555-01_NE555_architecture.pdf) · [Fuente](figures/tikz/IC-555-01/IC-555-01_NE555_architecture.tex)
+
+</div>
+
+Lámina autónoma IC-555-01 publicada. Es una representación funcional, no una extracción certificada de la topología transistor a transistor.
+
+---
+
+## Arquitectura conceptual
+
+Navegación conceptual de los bloques; la representación técnica exacta está en la figura original.
+
+~~~mermaid
+flowchart LR
+    A["Divisor de referencia"] --> B
+    B["Comparadores de umbral y disparo"] --> C
+    C["Biestable SR"] --> D
+    D["Etapa de salida y descarga"]
+    classDef a fill:#1e293b,stroke:#3b82f6,color:#f8fafc
+    classDef b fill:#0f172a,stroke:#10b981,color:#f8fafc
+    class A,B a
+    class C,D b
+~~~
+
+---
 
 ## 1. Alcance Preliminar
 
@@ -48,6 +83,28 @@ lualatex -interaction=nonstopmode -halt-on-error IC-555-01_NE555_architecture.te
 
 Se mantiene la validación del dossier como trabajo pendiente; no equivale a aprobar simulaciones SPICE o un modelo de transistor.
 
+
+## Estado y continuidad
+
+- [x] Lámina funcional autónoma original publicada.
+- [ ] Dossier integral y verificación transistor a transistor pendientes de revisión. [Candidato de dossier](https://github.com/alonsoalvaradohr/ne555-timer-architecture/pull/1).
+
 ---
 
-**Licencia:** [licencia publicada del Atlas (CERN-OHL-S-2.0)](https://github.com/alonsoalvaradohr/engineering-visual-atlas/blob/main/LICENSE). Este repositorio independiente no incorpora actualmente un archivo `LICENSE` propio; el enlace no amplía por sí mismo los permisos de reutilización.
+## Contribuciones y comunidad
+
+[Guía de contribución](CONTRIBUTING.md) · [Código de conducta](CODE_OF_CONDUCT.md) · [Citación del repositorio](CITATION.cff)
+
+Las sugerencias y revisiones documentadas son bienvenidas mediante issues y pull requests. No se considera aceptado un cambio hasta satisfacer los criterios del proyecto.
+
+
+**Referencias técnicas:** [objetivo](GOAL.md) y [plan](PLAN.md). Los estándares y métodos previstos deben verificarse antes de declarar cumplimiento.
+
+
+## Licencia y citación
+
+[Licencia CERN-OHL-S-2.0 del proyecto de referencia original](https://github.com/alonsoalvaradohr/linear-regulated-power-supply/blob/v1.0.0/LICENSE). Este repositorio independiente no incorpora actualmente un archivo LICENSE propio; el enlace no amplía por sí mismo los permisos de reutilización.
+
+<div align="center">
+<sub>Alonso Alvarado Hernández · Ingeniería, documentación y reproducibilidad.</sub>
+</div>
