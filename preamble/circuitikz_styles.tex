@@ -1,0 +1,51 @@
+% =============================================================================
+% TATTO-02 — MODULAR PREAMBLE: MONOCHROME CIRCUiTIKZ & PGF LAYER STYLES
+% Standard: IEEE Std 315 / CTAN CircuiTikZ 1.8.5 / Orthogonal Manhattan
+% =============================================================================
+
+\pgfdeclarelayer{chassis}
+\pgfdeclarelayer{background}
+\pgfdeclarelayer{foreground}
+\pgfsetlayers{chassis,background,main,foreground}
+
+\definecolor{InkBlack}{gray}{0.00}
+\definecolor{InkDark}{gray}{0.18}
+\definecolor{InkMid}{gray}{0.40}
+\definecolor{RuleGray}{gray}{0.68}
+\definecolor{FillLight}{gray}{0.965}
+\definecolor{FillPanel}{gray}{0.988}
+\definecolor{FillBlock}{gray}{1.00}
+
+\ctikzset{
+    american,
+    logic ports = ieee,
+    bipoles/thickness = 1.1,
+    bipoles/border margin = 1.1,
+    nodes width = 0.05,
+    resistors/scale = 0.72,
+    capacitors/scale = 0.72,
+    diodes/scale = 0.70,
+    transistors/scale = 0.78,
+    transistors/thickness = 1.4,
+    grounds/thickness = 1.4
+}
+
+\tikzset{
+    lm_rail/.style = {draw=InkBlack, line width=1.15pt, line cap=round, line join=round},
+    lm_wire/.style = {draw=InkBlack, line width=0.80pt, line cap=round, line join=round},
+    lm_wire_bold/.style = {draw=InkBlack, line width=1.05pt, line cap=round, line join=round},
+    lm_solder/.style = {circle, fill=InkBlack, draw=InkBlack, inner sep=1.2pt},
+    lm_pin/.style = {circle, draw=InkBlack, fill=FillBlock, line width=0.9pt, inner sep=2.0pt},
+    lm_domain/.style = {
+        draw=InkDark, fill=FillLight, dashed,
+        dash pattern=on 4pt off 2.5pt, rounded corners=2.5pt, line width=0.65pt
+    },
+    lm_domain_tag/.style = {
+        font={\scriptsize\sffamily\bfseries\color{InkBlack}},
+        fill=FillBlock, draw=InkMid, line width=0.45pt,
+        inner xsep=4pt, inner ysep=2pt, rounded corners=1.2pt
+    },
+    lm_panel/.style = {
+        draw=InkDark, fill=FillPanel, line width=0.7pt, rounded corners=2pt
+    }
+}

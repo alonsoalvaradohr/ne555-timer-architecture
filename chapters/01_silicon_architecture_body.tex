@@ -1,0 +1,122 @@
+% =============================================================================
+% TATTO-02 — CAPÍTULO 1: ARQUITECTURA INTERNA A NIVEL SILICIO DEL LM555
+% =============================================================================
+\chapter[Arquitectura Interna]{Arquitectura Interna a Nivel Silicio del LM555}
+\label{chap:silicon_architecture}
+
+Concebido en 1971 por Hans~R.~Camenzind para Signetics Corporation y comercializado inicialmente como SE555/NE555 en 1972~\cite{camenzind2005,signetics1972}, el circuito integrado temporizador 555 (y su implementación industrial LM555~\cite{tilm555}) representa una de las arquitecturas mixtas analógico-digitales más longevas de la ingeniería electrónica. Su principio fundamental es \emph{ratiométrico}: al derivar simultáneamente los umbrales internos de comparación y la corriente de carga de la red temporal externa desde la misma tensión de alimentación $\VCC$, la dependencia de $\VCC$ se cancela algebraicamente en el régimen ideal.
+
+En este capítulo se formaliza la arquitectura bipolar discreta de 25 transistores ($Q_1$--$Q_{25}$) empleada de forma consistente a lo largo de la teoría, el gemelo digital SPICE (\texttt{lm555\_silicon\_core.cir}) y la síntesis vectorial IEEE~Std~315 (\texttt{master\_lm555\_silicon.tex} y \texttt{lm555\_forearm\_clean.tex}).
+
+\section{Interfaz Externa y Asignación de Pines (DIP-8)}
+\label{sec:pinout}
+
+El encapsulado estándar de 8 terminales expone únicamente los nodos críticos necesarios para configurar temporización monoestable, oscilación astable, modulación analógica y reinicio asíncrono. La Tabla~\ref{tab:lm555_pinout} resume la función eléctrica y la conexión interna de cada pin.
+
+\begin{table}[htbp]
+\centering
+\caption{Asignación canónica de pines del LM555 (encapsulado DIP-8 / SOIC-8).}
+\label{tab:lm555_pinout}
+\small
+\begin{tabular}{@{}clp{9.2cm}@{}}
+\toprule
+\textbf{Pin} & \textbf{Nombre} & \textbf{Conexión interna y función eléctrica} \\
+\midrule
+1 & \pinname{GND}   & Riel de referencia común ($0\text{ V}$); emisores de $Q_7,Q_8,Q_{14},Q_{15},Q_{16},Q_{17},Q_{19},Q_{24}$ y terminal inferior de $R_9$. \\
+2 & \pinname{TRIG}  & Base del transistor PNP de entrada $Q_{10}$; activa el disparo cuando $\vtrig < \VTR$ (prioridad sobre \pinname{THRES}). \\
+3 & \pinname{OUT}   & Salida tótem-pole ($Q_{21}$--$Q_{24}$); capacidad nominal bipolar de fuente/sumidero hasta $\sim 200\text{ mA}$~\cite{tilm555}. \\
+4 & \pinname{RST}   & Base del PNP de sobrescritura $Q_{25}$; activo en bajo ($\vrst < 0.7\text{ V}$), máxima prioridad lógica. \\
+5 & \pinname{CTRL}  & Nodo superior del divisor ($2/3\,\VCC$); permite desacoplo capacitivo o modulación externa $\VCTRL$. \\
+6 & \pinname{THRES} & Base del transistor NPN de entrada $Q_1$; finaliza el estado alto cuando $\vthres > \VTH$. \\
+7 & \pinname{DISCH} & Colector abierto del NPN de descarga $Q_{14}\equiv\Qdis$; trayectoria de descarga hacia \pinname{GND}. \\
+8 & \pinname{VCC}   & Riel de alimentación positivo ($4.5\text{ V}$ a $16\text{ V}$ en proceso bipolar LM555~\cite{tilm555}). \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Taxonomía de los 25 Transistores Bipolares (\texorpdfstring{$Q_1$--$Q_{25}$}{Q1-Q25})}
+\label{sec:bjt_taxonomy}
+
+El modelo did\'actico de 25 BJTs, inspirado en las referencias de temporizadores bipolares~\cite{camenzind2005,gray2009}, se organiza en los subsistemas de la Tabla~\ref{tab:bjt_inventory}. La asignaci\'on de transistores no est\'a certificada como topolog\'ia interna de una variante comercial concreta.
+
+\begin{table}[htbp]
+\centering
+\caption{Inventario funcional de los 25 transistores BJT del núcleo de silicio LM555.}
+\label{tab:bjt_inventory}
+\small
+\begin{tabular}{@{}lllp{6.8cm}@{}}
+\toprule
+\textbf{Bloque} & \textbf{Dispositivos} & \textbf{Tipo} & \textbf{Función en la arquitectura interna} \\
+\midrule
+Comp.\ de umbral   & $Q_1,Q_2,Q_3,Q_4$   & NPN & Par diferencial Darlington (\pinname{THRES} vs.\ $\VTH$). \\
+Carga activa umb.  & $Q_5,Q_6$           & PNP & Espejo de corriente ($Q_5$ en diodo, $Q_6$ carga). \\
+Cola de umbral     & $Q_7,Q_8$           & NPN & Espejo sumidero de cola ($Q_8$ referencia en diodo). \\
+Cola de disparo    & $Q_9,Q_{18}$        & PNP & Espejo fuente de cola ($Q_{18}$ referencia en diodo). \\
+Comp.\ de disparo  & $Q_{10},Q_{11},Q_{12},Q_{13}$ & PNP & Par diferencial Darlington (\pinname{TRIG} vs.\ $\VTR$). \\
+Carga activa disp. & $Q_{15},Q_{19}$     & NPN & Espejo sumidero ($Q_{19}$ drena la base de $Q_{16}$). \\
+Biestable SR       & $Q_{16},Q_{17}$     & NPN & Par acoplado de forma cruzada con carga $R_{L1},R_{L2}$. \\
+Reinicio maestro   & $Q_{25}$            & PNP & Sujeta el nodo $\overline{Q}$ a nivel bajo si $\vrst$ es bajo. \\
+Etapa de descarga  & $Q_{14}\;(\Qdis)$   & NPN & Colector abierto de potencia conectado a \pinname{DISCH}. \\
+Salida tótem-pole  & $Q_{20}$--$Q_{24}$  & NPN & Separador $Q_{20}$, Darlington $Q_{21},Q_{22}$, límite $Q_{23}$ y $Q_{24}$. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Divisor Resistivo Interno (\texorpdfstring{$3\times R$}{3xR})}
+Tres resistores monolíticos difundidos de igual geometría, $R_7 = R_8 = R_9 = R$ (nominalmente $\approx 5\text{ k}\Omega$ en la versión bipolar, origen de la denominación comercial \emph{555}, frente a $\approx 100\text{ k}\Omega$ en el CMOS TLC555~\cite{tlc555}), se conectan en serie entre \pinname{VCC} y \pinname{GND}. Debido al apareamiento térmico en un mismo sustrato de silicio ($<1\%$ de desbalance típico~\cite{gray2009}), los cocientes $\VTH/\VCC = 2/3$ y $\VTR/\VCC = 1/3$ exhiben excelente estabilidad frente a variaciones de temperatura y lote.
+
+\subsection{Comparadores Diferenciales Darlington con Carga Activa}
+La elección de polaridades complementarias en ambos comparadores responde directamente a sus rangos de tensión de modo común~\cite{sedra2020,gray2009}:
+\begin{itemize}
+    \item \textbf{Comparador de umbral ($Q_1$--$Q_8$):} opera cerca de $2/3\,\VCC$, permitiendo entrada NPN. La topología Darlington ($Q_1,Q_2$ y $Q_3,Q_4$) reduce drásticamente la corriente de base de entrada ($\IB \approx \Itail / (2\beta^2)$, típica de $30$--$250\text{ nA}$), minimizando el error en redes $RC$ de alta impedancia. Cuando $\vthres > \VTH$, el espejo PNP ($Q_5,Q_6$) inyecta corriente a través del diodo de aislamiento $D_{\mathrm{TH}}$ y la resistencia $R_{\mathrm{TH}}$ hacia la base $B_{16}$ de $Q_{16}$, forzando su saturación. El diodo $D_{\mathrm{TH}}$ impide que el comparador descargue $B_{16}$ durante la banda muerta.
+    \item \textbf{Comparador de disparo ($Q_9$--$Q_{13},Q_{15},Q_{18},Q_{19}$):} opera cerca de $1/3\,\VCC$ y hasta $0\text{ V}$, lo que exige entrada PNP ($Q_{10},Q_{11}$ y $Q_{12},Q_{13}$). Cuando $\vtrig < \VTR$, la corriente de $Q_{10},Q_{11}$ se refleja en el espejo NPN ($Q_{15},Q_{19}$), de modo que $Q_{19}$ drena activamente la base $B_{16}$ hacia \pinname{GND}. Dimensionando la corriente de cola de disparo superior a la corriente máxima limitada por $R_{\mathrm{TH}}$ y $R_{C2}$, \textbf{\pinname{TRIG} prevalece determinísticamente sobre \pinname{THRES}}.
+\end{itemize}
+
+\subsection{Biestable SR, Descarga y Salida Tótem-Pole}
+El nodo interno $\mathrm{QINT}$ (colector de $Q_{17}$) gobierna conjuntamente la descarga y la salida:
+\begin{itemize}
+    \item Si $\mathrm{QINT} = \text{ALTO}$ ($Q_{16}$ saturado, $Q_{17}$ en corte), el transistor de descarga $Q_{14}$ satura (drenando corriente por \pinname{DISCH}) y el separador de fase $Q_{20}$ satura, llevando el emisor $N_{\mathrm{LO}}$ a $V_{BE,24}$ para encender el NPN inferior $Q_{24}$ ($\vout \approx \VCEsat$). Simultáneamente, el colector de $Q_{20}$ cae a $N_{\mathrm{HI}} \approx V_{BE,24} + V_{CE,\mathrm{sat},20} < 2\VBE$, garantizando el corte del par Darlington superior $Q_{21},Q_{22}$ sin corriente de cruce (\emph{shoot-through}).
+    \item Si $\mathrm{QINT} = \text{BAJO}$ ($Q_{16}$ en corte, $Q_{17}$ saturado), $Q_{14}$ permanece en corte (alta impedancia), $Q_{20}$ y $Q_{24}$ se apagan, y $Q_{21},Q_{22}$ elevan \pinname{OUT} hacia $\approx \VCC - 2\VBE$ (típicamente $\VCC - 1.7\text{ V}$ bajo carga moderada). El transistor $Q_{23}$ monitorea la caída sobre $R_{\mathrm{sc}}$ para limitar la corriente en cortocircuito desviando excitación de la base de $Q_{21}$.
+    \item Cuando $\vrst < 0.7\text{ V}$, $Q_{25}$ (PNP con colector en \pinname{GND} y emisor en $\overline{Q}$) sujeta $\overline{Q}$ a un nivel bajo, corta $Q_{17}$ independientemente de $Q_{16}$ o $Q_{19}$, y fuerza $\mathrm{QINT} = \text{ALTO}$, implementando la tabla de verdad de la Tabla~\ref{tab:truth_table}.
+\end{itemize}
+
+\begin{table}[htbp]
+\centering
+\caption{Tabla de verdad y jerarquía de prioridades del núcleo LM555.}
+\label{tab:truth_table}
+\small
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+\textbf{\pinname{RST} (4)} & \textbf{\pinname{TRIG} (2)} & \textbf{\pinname{THRES} (6)} & \textbf{\pinname{OUT} (3)} & \textbf{\pinname{DISCH} (7 / $Q_{14}$)} \\
+\midrule
+$< 0.7\text{ V}$ (Bajo) & X & X & Bajo ($\approx \VCEsat$) & Conduce (ON) \\
+Alto & $< \VTR$ (Bajo) & X & Alto ($\approx \VCC - 2\VBE$) & Abierto (OFF) \\
+Alto & $> \VTR$ (Alto) & $> \VTH$ (Alto) & Bajo ($\approx \VCEsat$) & Conduce (ON) \\
+Alto & $> \VTR$ (Alto) & $< \VTH$ (Bajo) & Retención (Hold) & Retención (Hold) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Comparación con Variantes CMOS (TLC555 / ICM7555)}
+\label{sec:variants}
+
+Aunque las ecuaciones temporales ideales son idénticas por ratiometría, la Tabla~\ref{tab:variants_555} contrasta brevemente las principales divergencias tecnológicas entre el proceso bipolar clásico (LM555/NE555~\cite{tilm555}) y las variantes CMOS modernas (TLC555~\cite{tlc555}).
+
+\begin{table}[htbp]
+\centering
+\caption{Comparativa de parámetros nominales entre familia bipolar y CMOS.}
+\label{tab:variants_555}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Parámetro físico típico} & \textbf{LM555 / NE555 (Bipolar)} & \textbf{TLC555 (LinCMOS)} \\
+\midrule
+Divisor resistivo interno ($3\times R$) & $\approx 5\text{ k}\Omega$ por rama & $\approx 100\text{ k}\Omega$ por rama \\
+Tensión de alimentación $\VCC$ & $4.5\text{ V}$ a $16\text{ V}$ & $2\text{ V}$ a $15\text{ V}$ \\
+Corriente de reposo típica & $3$ a $10\text{ mA}$ & $100$ a $360\text{ }\mu\text{A}$ \\
+Impedancia de entrada (\pinname{THRES}/\pinname{TRIG}) & $\sim 10\text{ M}\Omega$ (BJT Darlington) & $\sim 10^{12}\,\Omega$ (MOSFET) \\
+Capacidad de salida máxima & $\sim 200\text{ mA}$ simétrica & $\sim 10\text{ mA}$ fuente / $100\text{ mA}$ sum. \\
+\bottomrule
+\end{tabular}
+\end{table}

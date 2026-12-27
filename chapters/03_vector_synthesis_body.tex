@@ -1,0 +1,71 @@
+% =============================================================================
+% TATTO-02 — CAPÍTULO 3: SÍNTESIS VECTORIAL IEEE STD 315 Y STENCILS DE ANTEBRAZO
+% =============================================================================
+\chapter[Síntesis Vectorial]{Síntesis Vectorial IEEE Std 315 y Stencils de Antebrazo}
+\label{chap:vector_synthesis}
+
+La documentación gráfica del proyecto \texttt{TATTO-02} adopta íntegramente el estándar vectorial monocromático determinista definido en los proyectos previos del ecosistema (\texttt{TATTO-01} y \texttt{TATTO-04}): compilación nativa \texttt{standalone} bajo LuaLaTeX con \texttt{CircuiTikZ}~\cite{circuitikz2025} y \texttt{PGF/TikZ}~\cite{pgf2023}, simbología IEEE~Std~315, ruteo 100\,\% ortogonal Manhattan y cero colisiones verificadas por inspección visual de alta resolución ($300\text{ dpi}$).
+
+\section{Arquitectura por Capas PGF y Figura Maestra del Dossier}
+\label{sec:master_figure}
+
+El archivo fuente \texttt{figures/tikz/master\_lm555\_silicon.tex} separa estrictamente la información gráfica en tres capas PGF declaradas explícitamente:
+\begin{enumerate}
+    \item \textbf{\texttt{background}:} encabezado técnico, frontera punteada del encapsulado monolítico DIP-8 y siete recintos sombreados en gris muy tenue ($3.5\%$) que delimitan cada subsistema físico (red $RC$ externa, divisor $3\times R$, comparador de umbral, comparador de disparo, biestable SR con reinicio, etapa de descarga y salida tótem-pole).
+    \item \textbf{\texttt{main}:} rieles de alimentación y retorno, red externa paramétrica ($R_A, R_B, C$), los 25 transistores bipolares $Q_1$--$Q_{25}$, el diodo de aislamiento $D_{\mathrm{TH}}$, los ocho terminales numerados y los puentes semicirculares de cruce sin conexión eléctrica.
+    \item \textbf{\texttt{foreground}:} etiquetas tipográficas de bloque, anotación del bus inferior de retorno de \pinname{DISCH} y bloque analítico inferior con formas de onda normalizadas ($\vC(t)$, $\vout(t)$, $\tfrac{1}{3}\VCC$, $\tfrac{2}{3}\VCC$) y resumen de ecuaciones agnósticas.
+\end{enumerate}
+
+La Figura~\ref{fig:master_lm555_silicon} incrusta el artefacto vectorial \texttt{master\_lm555\_silicon.pdf} a página completa apaisada para maximizar la legibilidad de las referencias de transistor y nodo.
+
+\begin{landscape}
+\begin{figure}[p]
+    \centering
+    \includegraphics[width=0.98\linewidth,height=0.84\textheight,keepaspectratio]{figures/tikz/master_lm555_silicon.pdf}
+    \caption{Arquitectura interna a nivel silicio del temporizador LM555 (25 transistores BJT $Q_1$--$Q_{25}$, divisor $3\times R$, comparadores Darlington con carga activa, biestable SR con reinicio $Q_{25}$, descarga $Q_{14}$, salida tótem-pole $Q_{20}$--$Q_{24}$, formas de onda analíticas y ley paramétricamente agnóstica). Artefacto vectorial compilado en modo \texttt{standalone} desde \texttt{figures/tikz/master\_lm555\_silicon.tex}.}
+    \label{fig:master_lm555_silicon}
+\end{figure}
+\end{landscape}
+
+\section{Stencils de Línea Fina para Antebrazo (Estándar MAX-FONT)}
+\label{sec:forearm_stencils}
+
+En correspondencia dimensional exacta 1:1 con el estándar físico compartido por \texttt{TATTO-01} y \texttt{TATTO-04} (caja de medios $\text{MediaBox} = [-2.5,-1.5]\times[51,30]\text{ cm}$, equivalente a $1516.535 \times 892.913\text{ pt}$ o $6319 \times 3721\text{ px}$ a $300\text{ dpi}$), se generaron tres artefactos de tinta negra pura (\texttt{0 G / 0 g}, sin rellenos grises ni color, sin prosa ni marcos):
+
+\begin{itemize}
+    \item \textbf{Antebrazo izquierdo (\texttt{lm555\_forearm\_clean.pdf/.png}):} franja alargada inferior ($Y \in [0, 12]\text{ cm}$, $X \in [0, 49]\text{ cm}$) con el esquemático puro a nivel silicio ($Q_1$--$Q_{25}$, $R_7$--$R_9$, $D_{\mathrm{TH}}$, $R_{\mathrm{TH}}$, $R_A, R_B, C$ y los ocho pines etiquetados) y puentes de salto sin relleno blanco para fondo totalmente transparente.
+    \item \textbf{Antebrazo derecho (\texttt{lm555\_forearm\_math\_clean.pdf/.png}):} siete ecuaciones fundamentales escalonadas longitudinalmente en la zona superior ($Y \in [13.5, 29.5]\text{ cm}$) con rotación exacta de $-45^\circ$ y escala máxima legibilidad (\emph{MAX-FONT}, escala $1.80$--$2.06$), garantizando $0\text{ px}$ de solapamiento respecto al esquemático y $0\text{ px}$ entre los $\binom{7}{2}=21$ pares de ecuaciones, con márgenes de seguridad $\ge 70\text{ px}$.
+    \item \textbf{Prueba de registro 1:1 (\texttt{lm555\_forearm\_overlay.pdf/.png}):} superposición directa de ambas láminas con anclaje \texttt{south west} en $(0,0)$ y desplazamiento nulo ($0.000\text{ pt}$).
+\end{itemize}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.98\linewidth]{figures/renders/lm555_forearm_overlay.png}
+    \caption[Prueba de registro 1:1 de los stencils de antebrazo]{Prueba de registro 1:1 entre el stencil del antebrazo izquierdo (\texttt{lm555\_forearm\_clean}) y la capa de siete ecuaciones a $-45^\circ$ del antebrazo derecho (\texttt{lm555\_forearm\_math\_clean}). Ambos artefactos comparten exactamente el MediaBox de \texttt{TATTO-01} ($1516.535\times 892.913\text{ pt}$).}
+    \label{fig:forearm_overlay}
+\end{figure}
+
+\section{Colección de Siete Ecuaciones Individuales Standalone}
+\label{sec:individual_equations}
+
+Para facilitar su transferencia o inspección modular independiente, las siete ecuaciones fundamentales se exportaron adicionalmente como documentos horizontales ($0^\circ$) en \texttt{figures/tikz/equations/} y rasterizados a $300\text{ dpi}$ en \texttt{figures/renders/equations/}, usando \texttt{border=10pt}, \texttt{\textbackslash LARGE\textbackslash bfseries\textbackslash boldmath} y escala $2.2$ en tinta negra pura (\texttt{0 G / 0 g}), listados en la Tabla~\ref{tab:eq_inventory}.
+
+\begin{table}[htbp]
+\centering
+\caption{Inventario de los siete artefactos vectoriales individuales de ecuaciones LM555.}
+\label{tab:eq_inventory}
+\small
+\begin{tabular}{@{}clp{6.2cm}@{}}
+\toprule
+\textbf{\#} & \textbf{Identificador de archivo} & \textbf{Expresión matemática renderizada} \\
+\midrule
+1 & \texttt{eq\_01\_divider\_thresholds} & $\VTH = \tfrac{2}{3}\VCC,\;\; \VTR = \tfrac{1}{3}\VCC$ \\
+2 & \texttt{eq\_02\_rc\_dynamics}        & $\vC(t) = V_\infty + (V_0 - V_\infty)e^{-t/\tau}$ \\
+3 & \texttt{eq\_03\_monostable\_pulse}   & $\Tmono = R_A C \ln(3)$ \\
+4 & \texttt{eq\_04\_astable\_high}       & $t_H = (R_A + R_B)C \ln(2)$ \\
+5 & \texttt{eq\_05\_astable\_low}        & $t_L = R_B C \ln(2)$ \\
+6 & \texttt{eq\_06\_astable\_frequency}  & $f = \dfrac{1}{(R_A + 2R_B)C\ln(2)}$ \\
+7 & \texttt{eq\_07\_astable\_duty\_cycle}& $D = \dfrac{R_A + R_B}{R_A + 2R_B}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
