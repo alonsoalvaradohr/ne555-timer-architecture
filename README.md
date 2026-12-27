@@ -1,10 +1,16 @@
-# Proyecto 02: Circuito Integrado Temporizador LM555 (y Variantes 555)
+# NE555 Timer Architecture
 
-**Dominio:** Electrónica Analógica-Digital  
-**Estado:** FASE 1: ESTRUCTURA MINIMA CREADA / PENDIENTE DE ESPECIFICACION DETALLADA  
-**Gobernanza Raíz:** [../README.md](../README.md) | [../GOAL.md](../GOAL.md) | [../AGENTS.md](../AGENTS.md) | [../PLAN.md](../PLAN.md)
+**Temporizador bipolar · arquitectura funcional**
 
----
+**Estado:** Lámina IC-555-01 publicada; dossier técnico en revisión. · `TATTO-02`
+
+[Atlas de ingeniería visual](https://github.com/alonsoalvaradohr/engineering-visual-atlas) · [Objetivo](GOAL.md) · [Plan](PLAN.md)
+
+[![Lámina funcional IC-555-01 del NE555 bipolar](figures/tikz/IC-555-01/IC-555-01_NE555_architecture.png)](figures/tikz/IC-555-01/IC-555-01_NE555_architecture.pdf)
+
+[PDF vectorial](figures/tikz/IC-555-01/IC-555-01_NE555_architecture.pdf) · [Fuente LaTeX](figures/tikz/IC-555-01/IC-555-01_NE555_architecture.tex) · [Dossier candidato en revisión](https://github.com/alonsoalvaradohr/ne555-timer-architecture/pull/1)
+
+La lámina es autónoma y representa la arquitectura funcional; no constituye una extracción ni una certificación de la topología transistor a transistor. El dossier integral aún no está publicado en la rama principal.
 
 ## 1. Alcance Preliminar
 
@@ -32,3 +38,16 @@ Síntesis topológica, arquitectura interna a nivel transistor/comparador/flip-f
 ├── simulations/       # Modelos verificables (spice, matlab)
 └── attachments/       # Entregables consolidados
 ```
+
+## Reproducir la lámina publicada
+
+```bash
+cd figures/tikz/IC-555-01
+lualatex -interaction=nonstopmode -halt-on-error IC-555-01_NE555_architecture.tex
+```
+
+Se mantiene la validación del dossier como trabajo pendiente; no equivale a aprobar simulaciones SPICE o un modelo de transistor.
+
+---
+
+**Licencia:** [licencia publicada del Atlas (CERN-OHL-S-2.0)](https://github.com/alonsoalvaradohr/engineering-visual-atlas/blob/main/LICENSE). Este repositorio independiente no incorpora actualmente un archivo `LICENSE` propio; el enlace no amplía por sí mismo los permisos de reutilización.
